@@ -113,7 +113,7 @@ export class Game extends Scene
                 zeroPad: 0
             }),
             frameRate: 8,
-            repeat: -1
+            repeat: 0
         });
 
         this.anims.create({
@@ -276,7 +276,7 @@ export class Game extends Scene
                 end: 3,
                 zeroPad: 0
             }),
-            frameRate: 8,
+            frameRate: 24,
             repeat: 0
         });
         /// EFECTO IMPACTO LASER
@@ -334,9 +334,10 @@ export class Game extends Scene
         this.efectoDisparoLaser.setVisible(false);
 
         this.lasers = this.physics.add.group({
-            key: 'laser',
             maxSize: 8
         });
+
+        this.ultimaBalaDisparada = 0;
 
         // Hacer que la cámara siga al jugador.
         this.cameras.main.startFollow(this.marshColision, true, 1, 1);
@@ -377,45 +378,63 @@ export class Game extends Scene
         this.marsh.x = this.marshColision.x;
         this.marsh.y = this.marshColision.body.bottom;
 
+        //Offset de la posición de aparición del efecto de disparo en la coordenada X.
         var offsetEfectoDisparoLaserX = this.marsh.flipX ? -8 : 8;
 
         // Hacer que el efecto de disparar el laser siga al jugador y se posicione en la salida de la pistola.
         this.efectoDisparoLaser.setPosition(this.marsh.x + offsetEfectoDisparoLaserX, this.marsh.y - 16);
 
         // Pulsar una de las teclas de "Disparar" para comenzar el proceso de "Disparo".
-        if ((Phaser.Input.Keyboard.JustDown(this.teclasTeclado.z) || (Phaser.Input.Keyboard.JustDown(this.teclasTeclado.enter)) && this.marshColision.body.blocked.down)) {
-            this.efectoDisparoLaser.setVisible(true);
-            this.efectoDisparoLaser.anims.play('efectoDisparoLaser', false);
+        if ((Phaser.Input.Keyboard.JustDown(this.teclasTeclado.z) || (Phaser.Input.Keyboard.JustDown(this.teclasTeclado.enter)) && this.marshColision.body.blocked.down) && (time - this.ultimaBalaDisparada > 250)) {
+            if (!this.rolling == true) {
+                //Offset de la posición de aparición de los lasers en la coordenada X.
+                var offsetLaserX = this.marsh.flipX ? -24 : 24;
 
-            var offsetLaserX = this.marsh.flipX ? -8 : 8;
+                // Hacer aparecer una iteración en unas coordenadas determinadas.
+                this.laser = this.lasers.get(this.marsh.x + offsetLaserX, this.marsh.y - 13, 'laser');
 
-            // Hacer aparecer una iteración en unas coordenadas determinadas.
-            this.laser = this.lasers.get(this.marsh.x + offsetLaserX, this.marsh.y - 16);
-
-            // Determinar dirección y velocidad de la bala dependiendo del lado donde esté mirando el jugador.
-            var velocidadBala = this.marsh.flipX ? -150 : 150;
-            
-            this.laser.setActive(true);
-            // Hacer que el laser sea visible.
-            this.laser.setVisible(true);
-            // Hacer que el laser no se vea afectado por la gravedad.
-            this.laser.body.setAllowGravity(false);
-            // Asignarle la variable de dirección y velocidad anterior.
-            this.laser.body.setVelocityX(velocidadBala);
-
-            this.laser.posicionInicialX = this.laser.x;
+                // Determinar dirección y velocidad de la bala dependiendo del lado donde esté mirando el jugador.
+                var velocidadBala = this.marsh.flipX ? -150 : 150;
+                    
+                // Asignar la variable de dirección y velocidad anterior.
+                this.laser.body.setVelocityX(velocidadBala);
+                // Establecer la dirección del gráfico del laser según la dirección del gráfico del jugador.
+                this.laser.flipX = this.marsh.flipX;
+                // Activar las instancias de los lasers.
+                this.laser.setActive(true);
+                // Hacer que el laser sea visible.
+                this.laser.setVisible(true);
+                // Establecer la textura del proyectil.
+                this.laser.setTexture('laser');
+                // Hacer que el laser no se vea afectado por la gravedad.
+                this.laser.body.setAllowGravity(false);
+                //Establecer el valor de la variable 'posicionInicialX' con la coordenada X de la instancia del laser.
+                this.laser.posicionInicialX = this.laser.x;
+                //Registrar el momento exacto del disparo actual para el delay.
+                this.ultimaBalaDisparada = time;
+                // Hacer visible el efecto de disparo y reproducir la animación.
+                this.efectoDisparoLaser.setVisible(true);
+                this.efectoDisparoLaser.anims.play('efectoDisparoLaser', false);
+            }
         }
 
         // Recorrer todas los lasers del grupo 'lasers'.
         this.lasers.getChildren().forEach((bullet) => {
             if (this.laser && this.laser.active) {
+                //Variable para calcular la distancia entre la posición inicial de disparo del proyectil y la actual en la coordenada X.
                 var distanciaLaser = bullet.x - bullet.posicionInicialX;
 
+                //Si hay una distancia de 100 px o más, se destruye el proyectil.
                 if (distanciaLaser >= 100 || distanciaLaser <= -100) {
                     bullet.destroy();
                 }
             }
         });
+
+        // Se detecta que la animación del efecto de disparo se haya completado para volver invisible el gráfico.
+        this.efectoDisparoLaser.on(Phaser.Animations.Events.ANIMATION_COMPLETE_KEY + 'efectoDisparoLaser', function () {
+            this.efectoDisparoLaser.setVisible(false);
+        }, this);
 
         // Pulsar una de las teclas de "Roll" para comenzar el proceso de "Roll".
         if (Phaser.Input.Keyboard.JustDown(this.teclasTeclado.x) && this.marshColision.body.blocked.down) {
