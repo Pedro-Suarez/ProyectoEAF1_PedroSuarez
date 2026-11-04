@@ -112,8 +112,8 @@ export class Game extends Scene
                 end: 5,
                 zeroPad: 0
             }),
-            frameRate: 8,
-            repeat: -1
+            frameRate: 10,
+            repeat: 0
         });
 
         this.anims.create({
@@ -316,6 +316,8 @@ export class Game extends Scene
         this.direccionRoll = false;
         this.mantVelocidadRoll = false;
         this.frenoVelocidadRoll = false;
+        this.rollCompletado = false;
+        this.permitirSaltoConInercia = false;
         this.dead = false;
 
         // Sprite animado.
@@ -357,6 +359,23 @@ export class Game extends Scene
                 this.physics.add.collider(puercostuga.puercostugaColision, floor);
                 //Añadir las puercostugas a la lista de enemigos.
                 this.enemies.push(puercostuga);
+            }
+        });
+
+        // Este evento comprueba que la animación de 'roll' se haya completado para activar un boolean que indique que el proceso de 'roll' se ha completado.
+        this.marsh.on(Phaser.Animations.Events.ANIMATION_COMPLETE_KEY + 'roll', function () {
+            this.rollCompletado = true;
+        }, this);
+
+        this.marsh.on('animationupdate', (anim, frame) => {
+            // Verificamos primero si la animación que está sonando es la de 'roll'.
+            if (anim.key === 'roll') {
+                //Si lo es, se comprueban los frames. En los frames 5 y 6, se permitirá el salto con inercia. Más allá de estos dos, no será posible.
+                if (frame.index === 5 || frame.index === 6) {
+                    this.permitirSaltoConInercia = true;
+                } else {
+                    this.permitirSaltoConInercia = false;
+                }
             }
         });
 
@@ -417,14 +436,22 @@ export class Game extends Scene
             }
         });
 
-        // Pulsar una de las teclas de "Roll" para comenzar el proceso de "Roll".
+        // Pulsar una de las teclas de 'Roll' para comenzar el proceso de 'Roll'.
         if (Phaser.Input.Keyboard.JustDown(this.teclasTeclado.x) && this.marshColision.body.blocked.down) {
             this.rolling = true;
+            this.rollCompletado = false;
+        }
+
+        // Si el jugador está rodando y se ha completado la animación de 'roll', el proceso de 'roll' se detiene, se desactiva el boolean para comprobar que la animación se ha completado y se mantiene la inercia!!]
+        if (this.rolling == true && this.rollCompletado) {
+            this.rolling = false;
+            this.rollCompletado = false;
+            this.mantVelocidadRoll = true;
         }
 
         // Movimiento.
-        if (this.mantVelocidadRoll) {
-            if (this.teclasTeclado.left.isDown || this.teclasTeclado.a.isDown) {
+        if (this.mantVelocidadRoll) { // Movimiento tras haber saltado en los frames correctos de la animación de 'roll' o haber caído al vacío mientras se rodaba.
+            if (this.teclasTeclado.left.isDown || this.teclasTeclado.a.isDown) { // Teclas izquierda.
                 this.marsh.flipX = true;
                     
                 // Roll hecho a la DERECHA (true) + Pulsar teclas para ir a la izquierda = Frenar hacia la izquierda (-85).
@@ -440,7 +467,7 @@ export class Game extends Scene
                     }
                 }
             } 
-            else if (this.teclasTeclado.right.isDown || this.teclasTeclado.d.isDown) {
+            else if (this.teclasTeclado.right.isDown || this.teclasTeclado.d.isDown) { // Teclas derecha.
                 this.marsh.flipX = false;
                     
                 // Roll hecho a la IZQUIERDA (false) + Pulsar teclas para ir a la derecha = Frenar hacia la derecha (85).
@@ -457,38 +484,39 @@ export class Game extends Scene
                 }
             }
 
-            if (this.marshColision.body.blocked.left || this.marshColision.body.blocked.right) {
+            if (this.marshColision.body.blocked.left || this.marshColision.body.blocked.right) { //El jugador choca con una pared, se detiene por completo.
                 this.marshColision.setVelocityX(0);
             }
 
-            if (this.marshColision.body.blocked.down) {
+            if (this.marshColision.body.blocked.down) { // Si el jugador pisa el suelo, la inercia se pierde y vuelve a su movimiento normal.
                 this.mantVelocidadRoll = false;
+                this.permitirSaltoConInercia = false;
             }
         } else {
-            if (!this.rolling == true) {
-                if (this.teclasTeclado.left.isDown || this.teclasTeclado.a.isDown) {
+            if (!this.rolling == true) { //Movimiento normal del jugador.
+                if (this.teclasTeclado.left.isDown || this.teclasTeclado.a.isDown) { // Teclas izquierda.
                     this.marsh.flipX = true;
 
-                    if (!this.teclasTeclado.shift.isDown) {
+                    if (!this.teclasTeclado.shift.isDown) { // Tecla para correr.
                             this.marshColision.setVelocityX(-70);
                     } else {
                             this.marshColision.setVelocityX(-115);
                     }
-                } else if (this.teclasTeclado.right.isDown || this.teclasTeclado.d.isDown) {
+                } else if (this.teclasTeclado.right.isDown || this.teclasTeclado.d.isDown) { // Teclas derecha.
                     this.marsh.flipX = false;
                     this.derecha = true;
                     this.izquierda = false;
-                    if (!this.teclasTeclado.shift.isDown) {
+                    if (!this.teclasTeclado.shift.isDown) { // Tecla para correr.
                         this.marshColision.setVelocityX(70);
                     } else {
                         this.marshColision.setVelocityX(115);
                     }
                 } else {
-                    if (this.dead == false) {
+                    if (this.dead == false) { // Si no presiona ninguna tecla de movimiento y no está muerto.
                         this.marshColision.setVelocityX(0);
                     }
                 }
-            } else if (this.rolling == true && this.marshColision.body.blocked.down) {
+            } else if (this.rolling == true && this.marshColision.body.blocked.down) { //Movimiento horizontal del 'roll', dependiendo del valor de flipX del jugador.
                 if (this.marsh.flipX == true) {
                     this.direccionRoll = false;
                     this.marshColision.setVelocityX(-135);
@@ -498,8 +526,8 @@ export class Game extends Scene
                 }
             }
 
-            if ((Phaser.Input.Keyboard.JustDown(this.teclasTeclado.up) || Phaser.Input.Keyboard.JustDown(this.teclasTeclado.w)) && this.marshColision.body.blocked.down) {
-                if (this.rolling == true) {
+            if ((Phaser.Input.Keyboard.JustDown(this.teclasTeclado.up) || Phaser.Input.Keyboard.JustDown(this.teclasTeclado.w)) && this.marshColision.body.blocked.down) { // Teclas para saltar. Si se pulsan en unos frames exactos de la animación 'roll', detienen el proceso de 'roll' pero se mantiene la inercia del movimiento.
+                if (this.rolling == true && this.permitirSaltoConInercia == true) {
                     this.mantVelocidadRoll = true;
                 }
                 this.rolling = false;
@@ -509,7 +537,7 @@ export class Game extends Scene
         ////////////////////
 
         // Animaciones.
-        if (this.rolling == false) {
+        if (this.rolling == false) { // Si el jugador no está rodando.
             if (this.armado == true) {
                 if (!this.marshColision.body.blocked.down) {
                     if (this.marshColision.body.velocity.y < 0) {
@@ -543,11 +571,11 @@ export class Game extends Scene
                     }
                 }
             }
-        } else {
+        } else { // Si el jugador está rodando, reproducir la animación correspondiente.
             this.marsh.anims.play('roll', true);
         }
 
-        if (this.rolling == true && this.marshColision.body.blocked.left || this.marshColision.body.blocked.right) {
+        if (this.rolling == true && this.marshColision.body.blocked.left || this.marshColision.body.blocked.right) { // Si el jugador está rodando y se choca contra los laterales de una plataforma, se detiene el movimiento del jugador y el proceso de 'roll'.
             this.marshColision.setVelocityX(0);
             this.rolling = false;
         }
