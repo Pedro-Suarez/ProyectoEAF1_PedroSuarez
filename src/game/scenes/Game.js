@@ -248,7 +248,7 @@ export class Game extends Scene
                 zeroPad: 0
             }),
             frameRate: 6,
-            repeat: -1
+            repeat: 0
         });
 
         this.anims.create({
@@ -260,7 +260,7 @@ export class Game extends Scene
                 end: 5,
                 zeroPad: 0
             }),
-            frameRate: 6,
+            frameRate: 8,
             repeat: 0
         });
         ///////////
@@ -333,9 +333,7 @@ export class Game extends Scene
         this.efectoDisparoLaser = this.add.sprite(0, 0, 'efectoDisparoLaser');
         this.efectoDisparoLaser.setVisible(false);
 
-        this.lasers = this.physics.add.group({
-            maxSize: 8
-        });
+        this.lasers = this.physics.add.group();
 
         this.ultimaBalaDisparada = 0;
 
@@ -345,21 +343,47 @@ export class Game extends Scene
         this.add.bitmapText(160, 90, 'kubasta', 'THEN THE WORLD.', 30);
 
         // Lista de enemigos.
-        this.enemies = [];
+        this.grupoEnemigos = this.physics.add.group(); // **
+        this.enemigos = [];
 
         // Creación y posición de los enemigos utilizando la capa de objetos 'spawn' del mapa.
         // PUERCOSTUGA
         map.getObjectLayer('spawn').objects.forEach(obj => {
-            if (obj.name === 'puercostuga') {
-                //Instancia la puercostuga.
-                const puercostuga = new Puercostuga(this, obj.x, obj.y, floor);
 
-                //Colisión de las puercostugas con la capa del suelo.
+            if (obj.name === 'puercostuga') {
+                const puercostuga = new Puercostuga(this, obj.x, obj.y, floor);
+                
+                // Colisión con el suelo.
                 this.physics.add.collider(puercostuga.puercostugaColision, floor);
+
+                this.grupoEnemigos.add(puercostuga.puercostugaColision);
+
                 //Añadir las puercostugas a la lista de enemigos.
-                this.enemies.push(puercostuga);
+                this.enemigos.push(puercostuga);
             }
         });
+
+        // Detección de sobreposición entre Proyectil e Instancia de puercostuga.
+        this.physics.add.overlap(this.lasers, this.grupoEnemigos, (laser, colisionPuercostuga) => { // **
+            laser.destroy();
+            if (colisionPuercostuga.daño) {
+                colisionPuercostuga.daño(5);
+            }
+        }, null, this);
+
+        // Detección de sobreposición entre Colisión falsa del personaje e Instancia de puercostuga.
+        this.physics.add.overlap(this.marshColision, this.grupoEnemigos, (colisionJugador, colisionPuercostuga) => { // **
+            if (this.jugadorDañado == true) return; // Si el jugador ya fue dañado, ignorar la detección y todo su proceso.
+
+            this.jugadorDañado = true;
+            console.log("Auch! Eso debió doler!");
+
+            this.marshColision.body.setVelocityY(-45);
+            this.marshColision.body.setVelocityX(colisionJugador.x > colisionPuercostuga.x ? 90 : -90);
+            this.time.delayedCall(400, () => {
+                this.jugadorDañado = false;
+            });
+        }, null, this);
 
         // Detección de ciertas teclas del teclado.
         this.teclasTeclado = this.input.keyboard.createCursorKeys();
@@ -378,203 +402,204 @@ export class Game extends Scene
         this.marsh.x = this.marshColision.x;
         this.marsh.y = this.marshColision.body.bottom;
 
-        //Offset de la posición de aparición del efecto de disparo en la coordenada X.
-        var offsetEfectoDisparoLaserX = this.marsh.flipX ? -8 : 8;
-
-        // Hacer que el efecto de disparar el laser siga al jugador y se posicione en la salida de la pistola.
-        this.efectoDisparoLaser.setPosition(this.marsh.x + offsetEfectoDisparoLaserX, this.marsh.y - 16);
-
-        // Pulsar una de las teclas de "Disparar" para comenzar el proceso de "Disparo".
-        if ((Phaser.Input.Keyboard.JustDown(this.teclasTeclado.z) || (Phaser.Input.Keyboard.JustDown(this.teclasTeclado.enter)) && this.marshColision.body.blocked.down) && (time - this.ultimaBalaDisparada > 250)) {
-            if (!this.rolling == true) {
-                //Offset de la posición de aparición de los lasers en la coordenada X.
-                var offsetLaserX = this.marsh.flipX ? -24 : 24;
-
-                // Hacer aparecer una iteración en unas coordenadas determinadas.
-                this.laser = this.lasers.get(this.marsh.x + offsetLaserX, this.marsh.y - 13, 'laser');
-
-                // Determinar dirección y velocidad de la bala dependiendo del lado donde esté mirando el jugador.
-                var velocidadBala = this.marsh.flipX ? -150 : 150;
-                    
-                // Asignar la variable de dirección y velocidad anterior.
-                this.laser.body.setVelocityX(velocidadBala);
-                // Establecer la dirección del gráfico del laser según la dirección del gráfico del jugador.
-                this.laser.flipX = this.marsh.flipX;
-                // Activar las instancias de los lasers.
-                this.laser.setActive(true);
-                // Hacer que el laser sea visible.
-                this.laser.setVisible(true);
-                // Establecer la textura del proyectil.
-                this.laser.setTexture('laser');
-                // Hacer que el laser no se vea afectado por la gravedad.
-                this.laser.body.setAllowGravity(false);
-                //Establecer el valor de la variable 'posicionInicialX' con la coordenada X de la instancia del laser.
-                this.laser.posicionInicialX = this.laser.x;
-                //Registrar el momento exacto del disparo actual para el delay.
-                this.ultimaBalaDisparada = time;
-                // Hacer visible el efecto de disparo y reproducir la animación.
-                this.efectoDisparoLaser.setVisible(true);
-                this.efectoDisparoLaser.anims.play('efectoDisparoLaser', false);
-            }
-        }
-
-        // Recorrer todas los lasers del grupo 'lasers'.
-        this.lasers.getChildren().forEach((bullet) => {
-            if (this.laser && this.laser.active) {
-                //Variable para calcular la distancia entre la posición inicial de disparo del proyectil y la actual en la coordenada X.
-                var distanciaLaser = bullet.x - bullet.posicionInicialX;
-
-                //Si hay una distancia de 100 px o más, se destruye el proyectil.
-                if (distanciaLaser >= 100 || distanciaLaser <= -100) {
-                    bullet.destroy();
-                }
-            }
-        });
-
-        // Se detecta que la animación del efecto de disparo se haya completado para volver invisible el gráfico.
-        this.efectoDisparoLaser.on(Phaser.Animations.Events.ANIMATION_COMPLETE_KEY + 'efectoDisparoLaser', function () {
-            this.efectoDisparoLaser.setVisible(false);
-        }, this);
-
-        // Pulsar una de las teclas de "Roll" para comenzar el proceso de "Roll".
-        if (Phaser.Input.Keyboard.JustDown(this.teclasTeclado.x) && this.marshColision.body.blocked.down) {
-            this.rolling = true;
-        }
-
-        // Movimiento.
-        if (this.mantVelocidadRoll) {
-            if (this.teclasTeclado.left.isDown || this.teclasTeclado.a.isDown) {
-                this.marsh.flipX = true;
-                    
-                // Roll hecho a la DERECHA (true) + Pulsar teclas para ir a la izquierda = Frenar hacia la izquierda (-85).
-                // Roll hecho a la IZQUIERDA (false) + Pulsar teclas para ir a la izquierda = Sigue con la misma velocidad (-125) en la misma dirección.
-                if (this.direccionRoll == true) {
-                    this.frenoVelocidadRoll = true;
-                    this.marshColision.setVelocityX(-85);
-                } else {
-                    if (this.frenoVelocidadRoll == true) {
-                        this.marshColision.setVelocityX(-85);
-                    } else {
-                        this.marshColision.setVelocityX(-125);
-                    }
-                }
-            } 
-            else if (this.teclasTeclado.right.isDown || this.teclasTeclado.d.isDown) {
-                this.marsh.flipX = false;
-                    
-                // Roll hecho a la IZQUIERDA (false) + Pulsar teclas para ir a la derecha = Frenar hacia la derecha (85).
-                // Roll hecho a la DERECHA (true) + Pulsar teclas para ir a la derecha = Sigue con la misma velocidad (125) en la misma dirección.
-                if (this.direccionRoll == false) {
-                    this.frenoVelocidadRoll = true;
-                    this.marshColision.setVelocityX(85);
-                } else {
-                    if (this.frenoVelocidadRoll == true) {
-                        this.marshColision.setVelocityX(85);
-                    } else {
-                        this.marshColision.setVelocityX(125);
-                    }
-                }
-            }
-
-            if (this.marshColision.body.blocked.left || this.marshColision.body.blocked.right) {
-                this.marshColision.setVelocityX(0);
-            }
-
-            if (this.marshColision.body.blocked.down) {
-                this.mantVelocidadRoll = false;
-            }
+        if (this.jugadorDañado == true) {
+            this.marsh.anims.play('hit', true);
         } else {
-            if (!this.rolling == true) {
+            //Offset de la posición de aparición del efecto de disparo en la coordenada X.
+            var offsetEfectoDisparoLaserX = this.marsh.flipX ? -8 : 8;
+
+            // Hacer que el efecto de disparar el laser siga al jugador y se posicione en la salida de la pistola.
+            this.efectoDisparoLaser.setPosition(this.marsh.x + offsetEfectoDisparoLaserX, this.marsh.y - 16);
+
+            // Pulsar una de las teclas de "Disparar" para comenzar el proceso de "Disparo".
+            if ((Phaser.Input.Keyboard.JustDown(this.teclasTeclado.z) || (Phaser.Input.Keyboard.JustDown(this.teclasTeclado.enter)) && this.marshColision.body.blocked.down) && (time - this.ultimaBalaDisparada > 250)) {
+                if (!this.rolling == true) {
+                    //Offset de la posición de aparición de los lasers en la coordenada X.
+                    var offsetLaserX = this.marsh.flipX ? -24 : 24;
+
+                    // Hacer aparecer una iteración en unas coordenadas determinadas.
+                    this.laser = this.lasers.create(this.marsh.x + offsetLaserX, this.marsh.y - 13, 'laser');
+                    // Determinar dirección y velocidad de la bala dependiendo del lado donde esté mirando el jugador.
+                    var velocidadBala = this.marsh.flipX ? -150 : 150;
+                            
+                    // Asignar la variable de dirección y velocidad anterior.
+                    this.laser.body.setVelocityX(velocidadBala);
+                    // Establecer la dirección del gráfico del laser según la dirección del gráfico del jugador.
+                    this.laser.flipX = this.marsh.flipX;
+                    // Establecer la textura del proyectil.
+                    this.laser.setTexture('laser');
+                    // Hacer que el laser no se vea afectado por la gravedad.
+                    this.laser.body.setAllowGravity(false);
+                    //Establecer el valor de la variable 'posicionInicialX' con la coordenada X de la instancia del laser.
+                    this.laser.posicionInicialX = this.laser.x;
+                    //Registrar el momento exacto del disparo actual para el delay.
+                    this.ultimaBalaDisparada = time;
+                    // Hacer visible el efecto de disparo y reproducir la animación.
+                    this.efectoDisparoLaser.setVisible(true);
+                    this.efectoDisparoLaser.anims.play('efectoDisparoLaser', false);
+                }
+            }
+
+            // Recorrer todas los lasers del grupo 'lasers'.
+            this.lasers.getChildren().forEach((laser) => {
+                if (laser) {
+                    //Variable para calcular la distancia entre la posición inicial de disparo del proyectil y la actual en la coordenada X.
+                    var distanciaLaser = laser.x - laser.posicionInicialX;
+
+                    //Si hay una distancia de 100 px o más, se destruye el proyectil.
+                    if (distanciaLaser >= 100 || distanciaLaser <= -100) {
+                        laser.destroy();
+                    }
+                }
+            });
+
+            // Se detecta que la animación del efecto de disparo se haya completado para volver invisible el gráfico.
+            this.efectoDisparoLaser.on(Phaser.Animations.Events.ANIMATION_COMPLETE_KEY + 'efectoDisparoLaser', function () {
+                this.efectoDisparoLaser.setVisible(false);
+            }, this);
+
+            // Pulsar una de las teclas de "Roll" para comenzar el proceso de "Roll".
+            if (Phaser.Input.Keyboard.JustDown(this.teclasTeclado.x) && this.marshColision.body.blocked.down) {
+                this.rolling = true;
+            }
+
+            // Movimiento.
+            if (this.mantVelocidadRoll) {
                 if (this.teclasTeclado.left.isDown || this.teclasTeclado.a.isDown) {
                     this.marsh.flipX = true;
-
-                    if (!this.teclasTeclado.shift.isDown) {
-                            this.marshColision.setVelocityX(-70);
+                        
+                    // Roll hecho a la DERECHA (true) + Pulsar teclas para ir a la izquierda = Frenar hacia la izquierda (-85).
+                    // Roll hecho a la IZQUIERDA (false) + Pulsar teclas para ir a la izquierda = Sigue con la misma velocidad (-125) en la misma dirección.
+                    if (this.direccionRoll == true) {
+                        this.frenoVelocidadRoll = true;
+                        this.marshColision.setVelocityX(-85);
                     } else {
-                            this.marshColision.setVelocityX(-115);
-                    }
-                } else if (this.teclasTeclado.right.isDown || this.teclasTeclado.d.isDown) {
-                    this.marsh.flipX = false;
-                    this.derecha = true;
-                    this.izquierda = false;
-                    if (!this.teclasTeclado.shift.isDown) {
-                        this.marshColision.setVelocityX(70);
-                    } else {
-                        this.marshColision.setVelocityX(115);
-                    }
-                } else {
-                    if (this.dead == false) {
-                        this.marshColision.setVelocityX(0);
-                    }
-                }
-            } else if (this.rolling == true && this.marshColision.body.blocked.down) {
-                if (this.marsh.flipX == true) {
-                    this.direccionRoll = false;
-                    this.marshColision.setVelocityX(-135);
-                } else {
-                    this.direccionRoll = true;
-                    this.marshColision.setVelocityX(135);
-                }
-            }
-
-            if ((Phaser.Input.Keyboard.JustDown(this.teclasTeclado.up) || Phaser.Input.Keyboard.JustDown(this.teclasTeclado.w)) && this.marshColision.body.blocked.down) {
-                if (this.rolling == true) {
-                    this.mantVelocidadRoll = true;
-                }
-                this.rolling = false;
-                this.marshColision.setVelocityY(-160);
-            }
-        }
-        ////////////////////
-
-        // Animaciones.
-        if (this.rolling == false) {
-            if (this.armado == true) {
-                if (!this.marshColision.body.blocked.down) {
-                    if (this.marshColision.body.velocity.y < 0) {
-                        this.marsh.anims.play('jumpArmado', true);
-                    } else {
-                        this.marsh.anims.play('fallArmado', true);
-                    }
-                } else {
-                    if (this.marshColision.body.velocity.x > 0 || this.marshColision.body.velocity.x < 0) {
-                        if (!this.teclasTeclado.shift.isDown) {
-                            this.marsh.anims.play('walkArmado', true);
+                        if (this.frenoVelocidadRoll == true) {
+                            this.marshColision.setVelocityX(-85);
                         } else {
-                            this.marsh.anims.play('runArmado', true);
-                        } 
+                            this.marshColision.setVelocityX(-125);
+                        }
+                    }
+                } 
+                else if (this.teclasTeclado.right.isDown || this.teclasTeclado.d.isDown) {
+                    this.marsh.flipX = false;
+                        
+                    // Roll hecho a la IZQUIERDA (false) + Pulsar teclas para ir a la derecha = Frenar hacia la derecha (85).
+                    // Roll hecho a la DERECHA (true) + Pulsar teclas para ir a la derecha = Sigue con la misma velocidad (125) en la misma dirección.
+                    if (this.direccionRoll == false) {
+                        this.frenoVelocidadRoll = true;
+                        this.marshColision.setVelocityX(85);
                     } else {
-                        this.marsh.anims.play('idleArmado', true);
+                        if (this.frenoVelocidadRoll == true) {
+                            this.marshColision.setVelocityX(85);
+                        } else {
+                            this.marshColision.setVelocityX(125);
+                        }
+                    }
+                }
+
+                if (this.marshColision.body.blocked.left || this.marshColision.body.blocked.right) {
+                    this.marshColision.setVelocityX(0);
+                }
+
+                if (this.marshColision.body.blocked.down) {
+                    this.mantVelocidadRoll = false;
+                }
+            } else {
+                if (!this.rolling == true) {
+                    if (this.teclasTeclado.left.isDown || this.teclasTeclado.a.isDown) {
+                        this.marsh.flipX = true;
+
+                        if (!this.teclasTeclado.shift.isDown) {
+                                this.marshColision.setVelocityX(-70);
+                        } else {
+                                this.marshColision.setVelocityX(-115);
+                        }
+                    } else if (this.teclasTeclado.right.isDown || this.teclasTeclado.d.isDown) {
+                        this.marsh.flipX = false;
+                        this.derecha = true;
+                        this.izquierda = false;
+                        if (!this.teclasTeclado.shift.isDown) {
+                            this.marshColision.setVelocityX(70);
+                        } else {
+                            this.marshColision.setVelocityX(115);
+                        }
+                    } else {
+                        if (this.dead == false) {
+                            this.marshColision.setVelocityX(0);
+                        }
+                    }
+                } else if (this.rolling == true && this.marshColision.body.blocked.down) {
+                    if (this.marsh.flipX == true) {
+                        this.direccionRoll = false;
+                        this.marshColision.setVelocityX(-135);
+                    } else {
+                        this.direccionRoll = true;
+                        this.marshColision.setVelocityX(135);
+                    }
+                }
+
+                if ((Phaser.Input.Keyboard.JustDown(this.teclasTeclado.up) || Phaser.Input.Keyboard.JustDown(this.teclasTeclado.w)) && this.marshColision.body.blocked.down) {
+                    if (this.rolling == true) {
+                        this.mantVelocidadRoll = true;
+                    }
+                    this.rolling = false;
+                    this.marshColision.setVelocityY(-160);
+                }
+            }
+            ////////////////////
+
+            // Animaciones.
+            if (this.rolling == false) {
+                if (this.armado == true) {
+                    if (!this.marshColision.body.blocked.down) {
+                        if (this.marshColision.body.velocity.y < 0) {
+                            this.marsh.anims.play('jumpArmado', true);
+                        } else {
+                            this.marsh.anims.play('fallArmado', true);
+                        }
+                    } else {
+                        if (this.marshColision.body.velocity.x > 0 || this.marshColision.body.velocity.x < 0) {
+                            if (!this.teclasTeclado.shift.isDown) {
+                                this.marsh.anims.play('walkArmado', true);
+                            } else {
+                                this.marsh.anims.play('runArmado', true);
+                            } 
+                        } else {
+                            this.marsh.anims.play('idleArmado', true);
+                        }
+                    }
+                } else {
+                    if (!this.marshColision.body.blocked.down) {
+                        if (this.marshColision.body.velocity.y < 0) {
+                            this.marsh.anims.play('jump', true);
+                        } else {
+                            this.marsh.anims.play('fall', true);
+                        }
+                    } else {
+                        if (this.marshColision.body.velocity.x > 0 || this.marshColision.body.velocity.x < 0) {
+                            this.marsh.anims.play('walk', true); 
+                        } else {
+                            this.marsh.anims.play('idle', true);
+                        }
                     }
                 }
             } else {
-                if (!this.marshColision.body.blocked.down) {
-                    if (this.marshColision.body.velocity.y < 0) {
-                        this.marsh.anims.play('jump', true);
-                    } else {
-                        this.marsh.anims.play('fall', true);
-                    }
-                } else {
-                    if (this.marshColision.body.velocity.x > 0 || this.marshColision.body.velocity.x < 0) {
-                        this.marsh.anims.play('walk', true); 
-                    } else {
-                        this.marsh.anims.play('idle', true);
-                    }
+                this.marsh.anims.play('roll', true);
+            }
+
+            if (this.rolling == true && this.marshColision.body.blocked.left || this.marshColision.body.blocked.right) {
+                this.marshColision.setVelocityX(0);
+                this.rolling = false;
+            }
+        }
+
+        if (this.enemigos) { // Comprueba si hay instancias en la array.
+            this.enemigos.forEach((enemigo) => { // A cada enemigo creado se le va actualizando
+                if (enemigo.update) {
+                    enemigo.update();
                 }
-            }
-        } else {
-            this.marsh.anims.play('roll', true);
+            });
         }
-
-        if (this.rolling == true && this.marshColision.body.blocked.left || this.marshColision.body.blocked.right) {
-            this.marshColision.setVelocityX(0);
-            this.rolling = false;
-        }
-
-        this.enemies.forEach(enemy => {
-            if (enemy.update) {
-                enemy.update();
-            }
-        });
     }
 }
