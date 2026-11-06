@@ -139,7 +139,7 @@ export class Game extends Scene
                 zeroPad: 0
             }),
             frameRate: 6,
-            repeat: -1
+            repeat: 0
         });
         ///////////
 
@@ -289,7 +289,7 @@ export class Game extends Scene
                 end: 8,
                 zeroPad: 0
             }),
-            frameRate: 8,
+            frameRate: 24,
             repeat: 0
         });
         ///////////
@@ -302,11 +302,11 @@ export class Game extends Scene
         // Variables para cargar el mapa de prueba.
         var map = this.make.tilemap({key: 'tilemap'});
         var tileset = map.addTilesetImage('tilesetPrueba', 'tilesetTest');
-        var floor = map.createLayer('floor', tileset);
+        this.floor = map.createLayer('floor', tileset);
 
         // Las tilas que tengan la propiedad personalizada "collision:true" tendrán colisiones.
-        floor.setCollisionByProperty({ collision:true });
-        floor.setPosition(0, 0);
+        this.floor.setCollisionByProperty({ collision:true });
+        this.floor.setPosition(0, 0);
         //////
 
         // Variables.
@@ -316,6 +316,10 @@ export class Game extends Scene
         this.direccionRoll = false;
         this.mantVelocidadRoll = false;
         this.frenoVelocidadRoll = false;
+        // VARIABLES IMPORTANTES!!!!!!
+        this.jugadorHp = 6;
+        this.offsetSpriteMarsh = 0;
+        /////
         this.dead = false;
 
         // Sprite animado.
@@ -328,12 +332,13 @@ export class Game extends Scene
         this.marshColision.setCollideWorldBounds(true);
         this.marshColision.setVisible(false);
         // Colisión del jugador con la capa del suelo.
-        this.physics.add.collider(this.marshColision, floor);
-
-        this.efectoDisparoLaser = this.add.sprite(0, 0, 'efectoDisparoLaser');
-        this.efectoDisparoLaser.setVisible(false);
+        this.physics.add.collider(this.marshColision, this.floor);
 
         this.lasers = this.physics.add.group();
+
+        // Gráfico del efecto de disparo.
+        this.efectoDisparoLaser = this.add.sprite(0, 0, 'efectoDisparoLaser');
+        this.efectoDisparoLaser.setVisible(false);
 
         this.ultimaBalaDisparada = 0;
 
@@ -346,15 +351,18 @@ export class Game extends Scene
         this.grupoEnemigos = this.physics.add.group(); // **
         this.enemigos = [];
 
+        // Gráfico del efecto de disparo.
+        this.impactoLaser = this.physics.add.group();
+
         // Creación y posición de los enemigos utilizando la capa de objetos 'spawn' del mapa.
         // PUERCOSTUGA
         map.getObjectLayer('spawn').objects.forEach(obj => {
 
             if (obj.name === 'puercostuga') {
-                const puercostuga = new Puercostuga(this, obj.x, obj.y, floor);
+                const puercostuga = new Puercostuga(this, obj.x, obj.y, this.floor);
                 
                 // Colisión con el suelo.
-                this.physics.add.collider(puercostuga.puercostugaColision, floor);
+                this.physics.add.collider(puercostuga.puercostugaColision, this.floor);
 
                 this.grupoEnemigos.add(puercostuga.puercostugaColision);
 
@@ -363,26 +371,121 @@ export class Game extends Scene
             }
         });
 
+        // Detección de sobreposición entre Proyectil y Plataformas.
+        this.physics.add.collider(this.lasers, this.floor, (laser) => { // **
+            // Dependiendo de la dirección en la que esté mirando el gráfico del protagonista, se añaden o se restan coordenadas a la variable 'creacionLaserX'.
+            if (this.marsh.flipX) {
+                // Hacer aparecer una iteración en unas coordenadas determinadas.
+                var graficoImpactoLaser = this.impactoLaser.create(laser.x - 12, laser.y - 3, 'impactoLaser');
+            } else {
+                // Hacer aparecer una iteración en unas coordenadas determinadas.
+                var graficoImpactoLaser = this.impactoLaser.create(laser.x + 12, laser.y - 3, 'impactoLaser');
+            }
+
+            // Establecer la textura del impacto.
+            graficoImpactoLaser.setTexture('impactoLaser');
+            // Hacer visible el impacto del láser.
+            graficoImpactoLaser.setVisible(true);
+            // Hacer que el impacto no se vea afectado por la gravedad.
+            graficoImpactoLaser.body.setAllowGravity(false);
+            // Reproducir la animación del impacto del láser. 
+            graficoImpactoLaser.anims.play('impactoLaser', false);
+            // Reducir el tamaño de la textura del impacto del láser.
+            graficoImpactoLaser.setScale(0.8);
+            // Establecer la dirección del gráfico del impacto del láser según la dirección del gráfico del jugador.
+            graficoImpactoLaser.flipX = this.marsh.flipX;
+
+            graficoImpactoLaser.once('animationcomplete-impactoLaser', () => {
+                graficoImpactoLaser.destroy();
+            });
+
+            laser.destroy();
+        }, null, this);
+
         // Detección de sobreposición entre Proyectil e Instancia de puercostuga.
         this.physics.add.overlap(this.lasers, this.grupoEnemigos, (laser, colisionPuercostuga) => { // **
+            // Dependiendo de la dirección en la que esté mirando el gráfico del protagonista, se añaden o se restan coordenadas a la variable 'creacionLaserX'.
+            if (this.marsh.flipX) {
+                // Hacer aparecer una iteración en unas coordenadas determinadas.
+                var graficoImpactoLaser = this.impactoLaser.create(laser.x - 12, laser.y - 3, 'impactoLaser');
+            } else {
+                // Hacer aparecer una iteración en unas coordenadas determinadas.
+                var graficoImpactoLaser = this.impactoLaser.create(laser.x + 12, laser.y - 3, 'impactoLaser');
+            }
+
+            // Establecer la textura del impacto.
+            graficoImpactoLaser.setTexture('impactoLaser');
+            // Hacer visible el impacto del láser.
+            graficoImpactoLaser.setVisible(true);
+            // Hacer que el impacto no se vea afectado por la gravedad.
+            graficoImpactoLaser.body.setAllowGravity(false);
+            // Reproducir la animación del impacto del láser. 
+            graficoImpactoLaser.anims.play('impactoLaser', false);
+            // Reducir el tamaño de la textura del impacto del láser.
+            graficoImpactoLaser.setScale(0.8);
+            // Establecer la dirección del gráfico del impacto del láser según la dirección del gráfico del jugador.
+            graficoImpactoLaser.flipX = this.marsh.flipX;
+
+            graficoImpactoLaser.once('animationcomplete-impactoLaser', () => {
+                graficoImpactoLaser.destroy();
+            });
+
             laser.destroy();
             if (colisionPuercostuga.daño) {
                 colisionPuercostuga.daño(5);
             }
         }, null, this);
 
-        // Detección de sobreposición entre Colisión falsa del personaje e Instancia de puercostuga.
+        // Detección de colisión entre Jugador e Instancia de puercostuga.
         this.physics.add.overlap(this.marshColision, this.grupoEnemigos, (colisionJugador, colisionPuercostuga) => { // **
-            if (this.jugadorDañado == true) return; // Si el jugador ya fue dañado, ignorar la detección y todo su proceso.
+            if (this.jugadorDañado == true || this.jugadorInvFrames == true) return; // Si el jugador ya fue dañado o tiene los frames de invencibilidad, se ignora la detección y todo su proceso.
 
-            this.jugadorDañado = true;
+            this.jugadorCayendo = colisionJugador.body.velocity.y > 0; // Detectar si el jugador está cayendo.
+            this.jugadorEncimaEnemigo = colisionJugador.y < colisionPuercostuga.y; // Detectar si el jugador se encuentra encima del enemigo.
+
+            this.jugadorDañado = true; // Establecer que el jugador fue dañado.
+
+            if (this.jugadorCayendo && this.jugadorEncimaEnemigo) { // Comprobación para ver si el jugador está cayendo y se encuentra encima de un enemigo cuando sus colisiones entran en contacto.
+                this.jugadorHp -= 2;
+            } else {
+                this.jugadorHp -= 1;
+            }
             console.log("Auch! Eso debió doler!");
+            console.log(this.jugadorHp);
 
-            this.marshColision.body.setVelocityY(-45);
-            this.marshColision.body.setVelocityX(colisionJugador.x > colisionPuercostuga.x ? 90 : -90);
-            this.time.delayedCall(400, () => {
-                this.jugadorDañado = false;
-            });
+            if (this.jugadorHp <= 0) {
+                // Se declara muerto al jugador.
+                this.dead = true;
+                // Se detiene por completo en la coordenada X.
+                this.marshColision.body.setVelocityX(0);
+                // Se reproduce la animación de muerte.
+                this.marsh.anims.play('death', false);
+
+                this.marsh.once('animationcomplete-death', () => { // ** Comprueba si la animación de 'death' se ha reproducido una vez.
+                    this.time.delayedCall(500, () => {
+                        this.cameras.main.fadeOut(1500, 0, 21, 18);
+                        this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, (cam, effect) => {
+                            this.time.delayedCall(200, () => {
+                                //this.scene.start('GameOver'); // Cuando se realice la pantalla de GameOver, se pondrá aquí esta línea de código.
+                            });
+                        });
+                    });
+                });
+            } else {
+                // Movimiento de retroceso al recibir daño.
+                this.marshColision.body.setVelocityY(-45);
+                this.marshColision.body.setVelocityX(colisionJugador.x > colisionPuercostuga.x ? 90 : -90);
+
+                this.cameras.main.shake(200, 0.0006); // La cámara se sacude durante 200ms para emfatizar más el impacto.
+
+                // Delay obligatorio de 400 ms.
+                this.time.delayedCall(400, () => {
+                    //Se llama la función para activar los frames de invencibilidad del jugador.
+                    this.framesInvencibilidad();
+                    // Se detiene el proceso de daño del jugador.
+                    this.jugadorDañado = false;
+                });
+            }
         }, null, this);
 
         // Detección de ciertas teclas del teclado.
@@ -397,45 +500,88 @@ export class Game extends Scene
         this.teclasTeclado.esc = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
     }
 
+    // Función para activar los frames de invencibilidad del jugador.
+    framesInvencibilidad() {
+        if (this.jugadorInvFrames == true) return; // Si ya se activaron los frames de invencibilidad, se ignora todo el proceso que sigue.
+
+        // Se activa y el jugador es invencible por unos instantes.
+        this.jugadorInvFrames = true;
+
+        this.tweens.add ({
+            targets: this.marsh,
+            alpha: 0.2,
+            duration: 400,
+            yoyo: true,
+            repeat: 2,
+            onComplete: () => {
+                this.jugadorInvFrames = false;
+                this.marsh.alpha = 1;
+            }
+        });
+    }
+
     update (time, delta)
     {
+        // El gráfico sigue las coordenadas X y Y de la colisión falsa del jugador.
         this.marsh.x = this.marshColision.x;
-        this.marsh.y = this.marshColision.body.bottom;
+        this.marsh.y = this.marshColision.body.bottom + this.offsetSpriteMarsh; // Se añade una variable extra de offset en necesidad de cambiar ligeramente la posición vertical del gráfico del protagonista.
+
+        if (this.marsh.anims.currentAnim && this.marsh.anims.currentAnim.key == 'death' && this.marsh.frame.name == 'protagonistaDead-3.png') { // Se comprueba si se está reproduciendo la animación de 'death' para añadir un ligero offset al gráfico del protagonista cuando se llegue al último frame.
+            this.offsetSpriteMarsh = 1;
+        }
 
         if (this.jugadorDañado == true) {
-            this.marsh.anims.play('hit', true);
+            if (this.dead == false) {
+                this.marsh.anims.play('hit', true);
+            }
         } else {
             //Offset de la posición de aparición del efecto de disparo en la coordenada X.
             var offsetEfectoDisparoLaserX = this.marsh.flipX ? -8 : 8;
 
             // Hacer que el efecto de disparar el laser siga al jugador y se posicione en la salida de la pistola.
-            this.efectoDisparoLaser.setPosition(this.marsh.x + offsetEfectoDisparoLaserX, this.marsh.y - 16);
+            this.efectoDisparoLaser.setPosition(this.marsh.x + offsetEfectoDisparoLaserX, this.marsh.y - 15);
 
             // Pulsar una de las teclas de "Disparar" para comenzar el proceso de "Disparo".
             if ((Phaser.Input.Keyboard.JustDown(this.teclasTeclado.z) || (Phaser.Input.Keyboard.JustDown(this.teclasTeclado.enter)) && this.marshColision.body.blocked.down) && (time - this.ultimaBalaDisparada > 250)) {
                 if (!this.rolling == true) {
-                    //Offset de la posición de aparición de los lasers en la coordenada X.
-                    var offsetLaserX = this.marsh.flipX ? -24 : 24;
 
+                    var tileX = this.floor.worldToTileX(creacionLaserX);
+                    var tileY = this.floor.worldToTileY(creacionLaserY);
+                    var tileActual = this.floor.getTileAt(tileX, tileY);
+
+                    if (tileActual && tileActual.collides) {
+                        return; 
+                    }
+
+                    //Offset de la posición de aparición de los lasers en la coordenada X.
+                    var offsetLaserX = this.marsh.flipX ? -15 : 15;
+                    // Variables que determinan el punto de creación de los proyectiles.
+                    var creacionLaserX = this.marsh.x + offsetLaserX;
+                    var creacionLaserY = this.marsh.y - 13;
                     // Hacer aparecer una iteración en unas coordenadas determinadas.
-                    this.laser = this.lasers.create(this.marsh.x + offsetLaserX, this.marsh.y - 13, 'laser');
+                    this.laser = this.lasers.create(creacionLaserX, creacionLaserY, 'laser');
                     // Determinar dirección y velocidad de la bala dependiendo del lado donde esté mirando el jugador.
                     var velocidadBala = this.marsh.flipX ? -150 : 150;
-                            
                     // Asignar la variable de dirección y velocidad anterior.
                     this.laser.body.setVelocityX(velocidadBala);
                     // Establecer la dirección del gráfico del laser según la dirección del gráfico del jugador.
                     this.laser.flipX = this.marsh.flipX;
                     // Establecer la textura del proyectil.
                     this.laser.setTexture('laser');
+                    // Reducir el tamaño de la textura del láser.
+                    this.laser.setScale(0.6);
+                    // Reducir el tamaño del cuerpo físico del láser.
+                    this.laser.body.setSize(10, 3);
                     // Hacer que el laser no se vea afectado por la gravedad.
                     this.laser.body.setAllowGravity(false);
                     //Establecer el valor de la variable 'posicionInicialX' con la coordenada X de la instancia del laser.
                     this.laser.posicionInicialX = this.laser.x;
                     //Registrar el momento exacto del disparo actual para el delay.
                     this.ultimaBalaDisparada = time;
-                    // Hacer visible el efecto de disparo y reproducir la animación.
+
+                    // Hacer visible el efecto de disparo, reducir el tamaño de su textura y reproducir la animación.
                     this.efectoDisparoLaser.setVisible(true);
+                    this.efectoDisparoLaser.setScale(0.8);
                     this.efectoDisparoLaser.anims.play('efectoDisparoLaser', false);
                 }
             }

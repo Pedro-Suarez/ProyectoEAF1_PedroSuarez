@@ -10,6 +10,7 @@ export class Puercostuga extends Sprite {
         this.hp = 15;
         this.speed = 25;
         this.muere = false;
+        this.temporizadorDaño = null;
 
         this.scene.add.existing(this);
 
@@ -24,8 +25,10 @@ export class Puercostuga extends Sprite {
         this.puercostugaColision.body.setAllowGravity(true);
         this.puercostugaColision.setVisible(false);
 
+        // Aparece reproduciendo la animación de 'walk'.
         this.anims.play('puercostugaWalk', true);
 
+        // Aparece con una veclocidad determinada en la coordenada X.
         this.puercostugaColision.body.setVelocityX(this.speed);
 
         // NUEVOS CAMBIOS!!!
@@ -35,33 +38,52 @@ export class Puercostuga extends Sprite {
             this.hp -= cantidad;
             console.log(this.hp);
 
+            if (this.temporizadorDaño) { // **
+                this.temporizadorDaño.remove();
+                this.temporizadorDaño = null;
+            }
+
             if (this.hp <= 0) {
                 this.muere = true;
                 if (this.puercostugaColision && this.puercostugaColision.body) {
-                    this.puercostugaColision.body.setVelocity(0, 0);
-                    this.puercostugaColision.body.enable = false;
+                    this.puercostugaColision.body.setVelocity(0, 0); // Se detiene la colisión falsa de la Puercostuga.
+                    this.puercostugaColision.body.enable = false; // Se desactiva el cuerpo físico de la Puercostuga.
                 }
-                this.anims.play('puercostugaDeath', true);
-                this.once('animationcomplete-puercostugaDeath', () => {
-                    if (this.puercostugaColision) {
-                        this.puercostugaColision.destroy();
+                this.anims.play('puercostugaDeath', true); // Se reproduce su animación de 'death'.
+                this.once('animationcomplete-puercostugaDeath', () => { // ** Comprueba si la animación de 'death' se ha reproducido una vez.
+                    if (this.puercostugaColision) { // Se detecta la colisión falsa para poder destruirla.
+                        this.desaparecerPuercostuga();
                     }
-                    this.destroy();
                 });
             } else {
                 // Reproduce la animación de 'Hit' al ser golpeado por el proyectil.
                 this.anims.play('puercostugaHit', true);
                 // Se detiene su movimiento.
                 this.puercostugaColision.body.setVelocityX(0);
-                // Se confirma que la instancia de la puercostuga ha entrado en contacto con un proyectil.
+                // Se confirma que la instancia de la Puercostuga ha entrado en contacto con un proyectil.
                 this.dado = true;
-                // Se añade un delay de 300 ms, y cuando termina, la instancia de la puercostuga afectada vuelve a moverse.
-                this.scene.time.delayedCall(300, () => {
+                // Se añade un delay de 300 ms, y cuando termina, la instancia de la Puercostuga afectada vuelve a moverse.
+                this.temporizadorDaño = this.scene.time.delayedCall(300, () => {
+                    if (this.muere) return; // Si la Puercostuga ya está muriendo, se ignora el contenido del temporizador.
+
                     this.anims.play('puercostugaWalk', true);
                     this.dado = false;
+                    this.temporizadorDaño = null; // Hacer que el temporizador vuelva a ser nulo.
                 });
             }
         };
+    }
+
+    desaparecerPuercostuga() {
+        this.scene.tweens.add ({
+            targets: this,
+            alpha: 0,
+            duration: 400,
+            onComplete: () => {
+                this.puercostugaColision.destroy();
+                this.destroy();
+            }
+        });
     }
 
     update() {
@@ -83,8 +105,8 @@ export class Puercostuga extends Sprite {
             this.setFlipX(false);
         }
 
-        let llegaAlBorde = false;
-        if (this.floor) {
+        let llegaAlBorde = false; 
+        if (this.floor) { // **
             const distanciaAdelante = velocityX > 0 ? 5 : -5;
             const tileDelante = this.floor.getTileAtWorldXY(xPos + distanciaAdelante, yPos + 4);
             llegaAlBorde = !tileDelante && this.puercostugaColision.body.blocked.down;
@@ -98,7 +120,7 @@ export class Puercostuga extends Sprite {
             this.puercostugaColision.body.setVelocityX(-this.speed);
             this.setFlipX(true);
         } 
-        else if (llegaAlBorde) {
+        else if (llegaAlBorde) { // **
             const nuevaVel = velocityX > 0 ? -this.speed : this.speed;
             this.puercostugaColision.body.setVelocityX(nuevaVel);
             this.setFlipX(nuevaVel < 0);
