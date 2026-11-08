@@ -1,4 +1,5 @@
 import { GameObjects, Math as pMath } from 'phaser';
+import * as Phaser from 'phaser';
 
 const {Sprite} = GameObjects;
 
@@ -11,8 +12,15 @@ export class Puercostuga extends Sprite {
         this.speed = 25;
         this.muere = false;
         this.temporizadorDaño = null;
+        this.hacerDañoDobleAlCaerEncima = true;
 
         this.scene.add.existing(this);
+
+        // Efectos de sonido.
+        this.sonidosPuercostugaDañada = ['sonidoPuercostugaDañada01', 'sonidoPuercostugaDañada02'];
+
+        this.sonidoPuercostugaMorir = this.scene.sound.add('sonidoPuercostugaMorir');
+        //
 
         //Poner el origen del sprite en la zona inferior centro.
         this.setOrigin(0.5, 1);
@@ -49,6 +57,11 @@ export class Puercostuga extends Sprite {
                     this.puercostugaColision.body.setVelocity(0, 0); // Se detiene la colisión falsa de la Puercostuga.
                     this.puercostugaColision.body.enable = false; // Se desactiva el cuerpo físico de la Puercostuga.
                 }
+
+                this.scene.sound.play('sonidoPuercostugaMorir', {
+                    detune: this.cambioAleatorioPitchSonidos
+                }); // Efecto de sonido de muerte.
+
                 this.anims.play('puercostugaDeath', true); // Se reproduce su animación de 'death'.
                 this.once('animationcomplete-puercostugaDeath', () => { // ** Comprueba si la animación de 'death' se ha reproducido una vez.
                     if (this.puercostugaColision) { // Se detecta la colisión falsa para poder destruirla.
@@ -56,6 +69,12 @@ export class Puercostuga extends Sprite {
                     }
                 });
             } else {
+                this.sonidoAleatorioPuercostugaDañada = Phaser.Math.RND.pick(this.sonidosPuercostugaDañada); // Se escoge un valor aleatorio del array.
+                                
+                this.scene.sound.play(this.sonidoAleatorioPuercostugaDañada, {
+                    detune: this.cambioAleatorioPitchSonidos
+                }); // Efecto de sonido de daño.
+
                 // Reproduce la animación de 'Hit' al ser golpeado por el proyectil.
                 this.anims.play('puercostugaHit', true);
                 // Se detiene su movimiento.
@@ -89,7 +108,7 @@ export class Puercostuga extends Sprite {
     update() {
         if (!this.puercostugaColision || !this.puercostugaColision.body || this.muere || this.dado) return;
 
-        this.setPosition(this.puercostugaColision.x, this.puercostugaColision.y);
+        this.setPosition(this.puercostugaColision.x, this.puercostugaColision.body.bottom);
 
         if (this.puercostugaColision.body.velocity.x === 0) {
             this.puercostugaColision.body.setVelocityX(this.flipX ? -this.speed : this.speed);
@@ -97,7 +116,7 @@ export class Puercostuga extends Sprite {
 
         const velocityX = this.puercostugaColision.body.velocity.x;
         const xPos = this.puercostugaColision.x;
-        const yPos = this.puercostugaColision.y;
+        const yPos = this.puercostugaColision.body.bottom;
 
         if (velocityX < 0) {
             this.setFlipX(true);

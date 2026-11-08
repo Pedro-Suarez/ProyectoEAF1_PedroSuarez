@@ -1,5 +1,6 @@
 import { Scene } from 'phaser';
 import { Puercostuga } from '../personajes/puercostuga.js';
+import { Garrarpion } from '../personajes/garrarpion.js';
 
 import * as Phaser from 'phaser';
 
@@ -33,6 +34,33 @@ export class Game extends Scene
 
         // Cargar spritesheets de los enemigos.
         this.load.atlas('puercostuga', 'videojuego/sprites/personajes/puercostuga/Puercostuga.png', 'videojuego/sprites/personajes/puercostuga/Puercostuga.json');
+        this.load.atlas('garrarpion', 'videojuego/sprites/personajes/garrarpion/Garrarpion.png', 'videojuego/sprites/personajes/garrarpion/Garrarpion.json');
+
+        // Cargar efectos de sonido.
+        //// JUGADOR
+        this.load.audio('sonidoJugadorPisadaMetal01', 'videojuego/sounds/protagonista/footsteps/sfx_jugadorPisadaMetal01.wav');
+        this.load.audio('sonidoJugadorPisadaMetal02', 'videojuego/sounds/protagonista/footsteps/sfx_jugadorPisadaMetal02.wav');
+        this.load.audio('sonidoJugadorPisadaMetal03', 'videojuego/sounds/protagonista/footsteps/sfx_jugadorPisadaMetal03.wav');
+
+        this.load.audio('sonidoJugadorSaltoRopa', 'videojuego/sounds/protagonista/sfx_jugadorSalto.wav');
+        this.load.audio('sonidoJugadorRodandoRopa', 'videojuego/sounds/protagonista/sfx_jugadorRodandoRopa.wav');
+        this.load.audio('sonidoJugadorRodandoWoosh', 'videojuego/sounds/protagonista/sfx_jugadorRodandoWoosh.wav');
+        this.load.audio('sonidoJugadorDañado', 'videojuego/sounds/protagonista/sfx_jugadorDañado.wav');
+        this.load.audio('sonidoJugadorMorir', 'videojuego/sounds/protagonista/sfx_jugadorMorir.wav');
+
+        this.load.audio('sonidoProyectilDisparo', 'videojuego/sounds/protagonista/sfx_proyectilDisparo.wav');
+        this.load.audio('sonidoProyectilContacto', 'videojuego/sounds/protagonista/sfx_proyectilContacto.wav');
+
+        //// GARRARPIÓN
+        this.load.audio('sonidoGarrarpionMorir', 'videojuego/sounds/garrarpion/sfx_garrarpionMorir.mp3');
+        this.load.audio('sonidoGarrarpionDañado01', 'videojuego/sounds/garrarpion/sfx_garrarpionDañado01.mp3');
+        this.load.audio('sonidoGarrarpionDañado02', 'videojuego/sounds/garrarpion/sfx_garrarpionDañado02.mp3');
+        this.load.audio('sonidoGarrarpionDañado03', 'videojuego/sounds/garrarpion/sfx_garrarpionDañado03.mp3');
+
+        //// PUERCOSTUGA
+        this.load.audio('sonidoPuercostugaMorir', 'videojuego/sounds/puercostuga/sfx_puercostugaMorir.wav');
+        this.load.audio('sonidoPuercostugaDañada01', 'videojuego/sounds/puercostuga/sfx_puercostugaDañada01.wav');
+        this.load.audio('sonidoPuercostugaDañada02', 'videojuego/sounds/puercostuga/sfx_puercostugaDañada02.wav');
     }
 
     create ()
@@ -112,7 +140,7 @@ export class Game extends Scene
                 end: 5,
                 zeroPad: 0
             }),
-            frameRate: 8,
+            frameRate: 10,
             repeat: 0
         });
 
@@ -263,6 +291,72 @@ export class Game extends Scene
             frameRate: 8,
             repeat: 0
         });
+
+        /// GARRARPIÓN
+        this.anims.create({
+            key: 'GarrarpionIdle',
+            frames: this.anims.generateFrameNames('garrarpion', {
+                prefix: 'GarrarpionIdle-',
+                suffix: '.png',
+                start: 0,
+                end: 3,
+                zeroPad: 0
+            }),
+            frameRate: 4,
+            repeat: -1
+        });
+
+        this.anims.create({
+            key: 'GarrarpionWalk',
+            frames: this.anims.generateFrameNames('garrarpion', {
+                prefix: 'GarrarpionWalk-',
+                suffix: '.png',
+                start: 0,
+                end: 3,
+                zeroPad: 0
+            }),
+            frameRate: 4,
+            repeat: -1
+        });
+
+        this.anims.create({
+            key: 'GarrarpionHit',
+            frames: this.anims.generateFrameNames('garrarpion', {
+                prefix: 'GarrarpionHit-',
+                suffix: '.png',
+                start: 0,
+                end: 0,
+                zeroPad: 0
+            }),
+            frameRate: 6,
+            repeat: 0
+        });
+
+        this.anims.create({
+            key: 'GarrarpionAttack',
+            frames: this.anims.generateFrameNames('garrarpion', {
+                prefix: 'GarrarpionAttack-',
+                suffix: '.png',
+                start: 0,
+                end: 5,
+                zeroPad: 0
+            }),
+            frameRate: 6,
+            repeat: 0
+        });
+
+        this.anims.create({
+            key: 'GarrarpionDeath',
+            frames: this.anims.generateFrameNames('garrarpion', {
+                prefix: 'GarrarpionDeath-',
+                suffix: '.png',
+                start: 0,
+                end: 3,
+                zeroPad: 0
+            }),
+            frameRate: 6,
+            repeat: 0
+        });
         ///////////
 
         //// ANIMACIONES EFECTOS ESPECIALES
@@ -312,16 +406,19 @@ export class Game extends Scene
         // Variables.
         this.pausado = false;
         this.armado = true;
-        this.rolling = false;
+        this.jugadorCaminando = false;
+        this.jugadorCorriendo = false;
+        this.jugadorDañado = false;
+        this.jugadorSaltando = false;
+        this.jugadorRodando = false;
         this.direccionRoll = false;
         this.mantVelocidadRoll = false;
         this.frenoVelocidadRoll = false;
         this.rollCompletado = false;
         this.permitirSaltoConInercia = false;
-        // VARIABLES IMPORTANTES!!!!!!
+
         this.jugadorHp = 6;
         this.offsetSpriteMarsh = 0;
-        /////
         this.dead = false;
 
         // Sprite animado.
@@ -330,7 +427,10 @@ export class Game extends Scene
 
         // Señuelo que sirve de colisión.
         this.marshColision = this.physics.add.sprite(160, 90, null);
-        this.marshColision.setSize(12, 23);
+        //setSize y setOffset de aparición.
+        this.marshColision.setSize(9, 23);
+        this.marshColision.setOffset(9, 0);
+        /////
         this.marshColision.setCollideWorldBounds(true);
         this.marshColision.setVisible(false);
         // Colisión del jugador con la capa del suelo.
@@ -347,8 +447,6 @@ export class Game extends Scene
         // Hacer que la cámara siga al jugador.
         this.cameras.main.startFollow(this.marshColision, true, 1, 1);
 
-        this.add.bitmapText(160, 90, 'kubasta', 'THEN THE WORLD.', 30);
-
         // Lista de enemigos.
         this.grupoEnemigos = this.physics.add.group(); // **
         this.enemigos = [];
@@ -356,10 +454,24 @@ export class Game extends Scene
         // Gráfico del efecto de disparo.
         this.impactoLaser = this.physics.add.group();
 
+        // Efectos de sonido.
+        this.tiempoUltimoPaso = 0;
+        //// JUGADOR
+        this.sonidosPisadas = ['sonidoJugadorPisadaMetal01', 'sonidoJugadorPisadaMetal02', 'sonidoJugadorPisadaMetal03'];
+
+        this.sonidoJugadorSaltoRopa = this.sound.add('sonidoJugadorSaltoRopa');
+        this.sonidoJugadorMorir = this.sound.add('sonidoJugadorMorir');
+        this.sonidoRodandoRopa = this.sound.add('sonidoJugadorRodandoRopa');
+        this.sonidoRodandoWoosh = this.sound.add('sonidoJugadorRodandoWoosh');
+
+        this.sonidoProyectilDisparo = this.sound.add('sonidoProyectilDisparo');
+        this.sonidoProyectilContacto = this.sound.add('sonidoProyectilContacto');
+        //
+
         // Creación y posición de los enemigos utilizando la capa de objetos 'spawn' del mapa.
         // PUERCOSTUGA
         map.getObjectLayer('spawn').objects.forEach(obj => {
-
+            // Comprueba si en la capa de objetos 'spawn' hay marcadores de 'puercostuga' para instanciarlos en su posición.
             if (obj.name === 'puercostuga') {
                 const puercostuga = new Puercostuga(this, obj.x, obj.y, this.floor);
                 
@@ -368,8 +480,21 @@ export class Game extends Scene
 
                 this.grupoEnemigos.add(puercostuga.puercostugaColision);
 
-                //Añadir las puercostugas a la lista de enemigos.
+                // Añadir las puercostugas a la lista de enemigos.
                 this.enemigos.push(puercostuga);
+            }
+
+            // Comprueba si en la capa de objetos 'spawn' hay marcadores de 'garrarpion' para instanciarlos en su posición.
+            if (obj.name === 'garrarpion') {
+                const garrarpion = new Garrarpion(this, obj.x, obj.y, this.floor);
+                
+                // Colisión con el suelo.
+                this.physics.add.collider(garrarpion.garrarpionColision, this.floor);
+
+                this.grupoEnemigos.add(garrarpion.garrarpionColision);
+
+                // Añadir los garrarpiones a la lista de enemigos.
+                this.enemigos.push(garrarpion);
             }
         });
 
@@ -389,8 +514,15 @@ export class Game extends Scene
                 }
             }
         });
+
         // Detección de sobreposición entre Proyectil y Plataformas.
         this.physics.add.collider(this.lasers, this.floor, (laser) => { // **
+            this.cambioAleatorioPitchSonidos = Phaser.Math.Between(-100, 100); // Valor aleatorio de pitch.
+
+            this.sound.play('sonidoProyectilContacto', {
+                detune: this.cambioAleatorioPitchSonidos
+            }); // Efecto de sonido de la colisión del proyectil.
+
             // Dependiendo de la dirección en la que esté mirando el gráfico del protagonista, se añaden o se restan coordenadas a la variable 'creacionLaserX'.
             if (this.marsh.flipX) {
                 // Hacer aparecer una iteración en unas coordenadas determinadas.
@@ -421,7 +553,13 @@ export class Game extends Scene
         }, null, this);
 
         // Detección de sobreposición entre Proyectil e Instancia de puercostuga.
-        this.physics.add.overlap(this.lasers, this.grupoEnemigos, (laser, colisionPuercostuga) => { // **
+        this.physics.add.overlap(this.lasers, this.grupoEnemigos, (laser, colisionEnemigo) => { // **
+            this.cambioAleatorioPitchSonidos = Phaser.Math.Between(-100, 100); // Valor aleatorio de pitch.
+
+            this.sound.play('sonidoProyectilContacto', {
+                detune: this.cambioAleatorioPitchSonidos
+            }); // Efecto de sonido de la colisión del proyectil.
+
             // Dependiendo de la dirección en la que esté mirando el gráfico del protagonista, se añaden o se restan coordenadas a la variable 'creacionLaserX'.
             if (this.marsh.flipX) {
                 // Hacer aparecer una iteración en unas coordenadas determinadas.
@@ -449,21 +587,26 @@ export class Game extends Scene
             });
 
             laser.destroy();
-            if (colisionPuercostuga.daño) {
-                colisionPuercostuga.daño(5);
+            if (colisionEnemigo.daño) {
+                colisionEnemigo.daño(5);
             }
         }, null, this);
 
-        // Detección de colisión entre Jugador e Instancia de puercostuga.
-        this.physics.add.overlap(this.marshColision, this.grupoEnemigos, (colisionJugador, colisionPuercostuga) => { // **
+        // Detección de colisión entre el Jugador y la instancia de un enemigo.
+        this.physics.add.overlap(this.marshColision, this.grupoEnemigos, (colisionJugador, colisionEnemigo) => { // **
+            this.cambioAleatorioPitchSonidos = Phaser.Math.Between(-100, 100); // Valor aleatorio de pitch.
+
             if (this.jugadorDañado == true || this.jugadorInvFrames == true) return; // Si el jugador ya fue dañado o tiene los frames de invencibilidad, se ignora la detección y todo su proceso.
 
             this.jugadorCayendo = colisionJugador.body.velocity.y > 0; // Detectar si el jugador está cayendo.
-            this.jugadorEncimaEnemigo = colisionJugador.y < colisionPuercostuga.y; // Detectar si el jugador se encuentra encima del enemigo.
+            this.jugadorEncimaEnemigo = colisionJugador.y < colisionEnemigo.y; // Detectar si el jugador se encuentra encima del enemigo.
 
             this.jugadorDañado = true; // Establecer que el jugador fue dañado.
 
-            if (this.jugadorCayendo && this.jugadorEncimaEnemigo) { // Comprobación para ver si el jugador está cayendo y se encuentra encima de un enemigo cuando sus colisiones entran en contacto.
+            let instanciaEnemigo = this.enemigos.find(e => e.puercostugaColision === colisionEnemigo || e.garrarpionColision === colisionEnemigo); // **
+            this.dañoDobleAlCaerEncima = instanciaEnemigo.hacerDañoDobleAlCaerEncima;
+
+            if (this.jugadorCayendo && this.jugadorEncimaEnemigo && this.dañoDobleAlCaerEncima) { // Comprobación para ver si el jugador está cayendo y se encuentra encima de un enemigo cuando sus colisiones entran en contacto.
                 this.jugadorHp -= 2;
             } else {
                 this.jugadorHp -= 1;
@@ -472,12 +615,13 @@ export class Game extends Scene
             console.log(this.jugadorHp);
 
             if (this.jugadorHp <= 0) {
-                // Se declara muerto al jugador.
-                this.dead = true;
-                // Se detiene por completo en la coordenada X.
-                this.marshColision.body.setVelocityX(0);
-                // Se reproduce la animación de muerte.
-                this.marsh.anims.play('death', false);
+                this.dead = true; // Se declara muerto al jugador.
+                this.marshColision.body.setVelocityX(0); // Se detiene por completo en la coordenada X.
+                this.sound.play('sonidoJugadorMorir', {
+                    detune: this.cambioAleatorioPitchSonidos
+                }); // Efecto de sonido de muerte.
+
+                this.marsh.anims.play('death', false); // Se reproduce la animación de muerte.
 
                 this.marsh.once('animationcomplete-death', () => { // ** Comprueba si la animación de 'death' se ha reproducido una vez.
                     this.time.delayedCall(500, () => {
@@ -490,9 +634,32 @@ export class Game extends Scene
                     });
                 });
             } else {
+                this.sound.play('sonidoJugadorDañado', {
+                    detune: this.cambioAleatorioPitchSonidos
+                }); // Efecto de sonido de daño.
+
                 // Movimiento de retroceso al recibir daño.
+                var VelocidadRetrocesoX = colisionJugador.x > colisionEnemigo.x ? 90 : -90;
                 this.marshColision.body.setVelocityY(-45);
-                this.marshColision.body.setVelocityX(colisionJugador.x > colisionPuercostuga.x ? 90 : -90);
+                this.marshColision.body.setVelocityX(VelocidadRetrocesoX);
+
+                if (VelocidadRetrocesoX) {
+                    if (this.marsh.flipX) {
+                        this.marshColision.setSize(11, 23); // AJUSTES DE COLISIONES.
+                        this.marshColision.setOffset(9, 0); // AJUSTES DE COLISIONES.
+                    } else {
+                        this.marshColision.setSize(11, 23); // AJUSTES DE COLISIONES.
+                        this.marshColision.setOffset(12, 0); // AJUSTES DE COLISIONES.
+                    }
+                } else {
+                    if (this.marsh.flipX) {
+                        this.marshColision.setSize(11, 23); // AJUSTES DE COLISIONES.
+                        this.marshColision.setOffset(9, 0); // AJUSTES DE COLISIONES.
+                    } else {
+                        this.marshColision.setSize(11, 23); // AJUSTES DE COLISIONES.
+                        this.marshColision.setOffset(12, 0); // AJUSTES DE COLISIONES.
+                    }
+                }
 
                 this.cameras.main.shake(200, 0.0006); // La cámara se sacude durante 200ms para emfatizar más el impacto.
 
@@ -548,6 +715,35 @@ export class Game extends Scene
             this.offsetSpriteMarsh = 1;
         }
 
+        this.jugadorCaminando = (this.marsh.anims.currentAnim && (this.marsh.anims.currentAnim.key === 'walk' || this.marsh.anims.currentAnim.key === 'walkArmado'));
+        this.jugadorCorriendo = (this.marsh.anims.currentAnim && (this.marsh.anims.currentAnim.key === 'run' || this.marsh.anims.currentAnim.key === 'runArmado'));
+
+        if (this.jugadorCaminando) { // **
+            let tiempoActual = time;
+
+            if (tiempoActual - this.tiempoUltimoPaso > 480) {
+                this.sonidoAleatorioPisada = Phaser.Math.RND.pick(this.sonidosPisadas); // Se escoge un valor aleatorio del array.
+
+                this.sound.play(this.sonidoAleatorioPisada, {
+                    detune: this.cambioAleatorioPitchSonidos
+                }); // Efecto de sonido de caminar.
+                this.tiempoUltimoPaso = tiempoActual;
+            }
+        }
+
+        if (this.jugadorCorriendo) { // **
+            let tiempoActual = time;
+
+            if (tiempoActual - this.tiempoUltimoPaso > 500) {
+                this.sonidoAleatorioPisada = Phaser.Math.RND.pick(this.sonidosPisadas); // Se escoge un valor aleatorio del array.
+
+                this.sound.play(this.sonidoAleatorioPisada, {
+                    detune: this.cambioAleatorioPitchSonidos
+                }); // Efecto de sonido de correr.
+                this.tiempoUltimoPaso = tiempoActual;
+            }
+        }
+
         if (this.jugadorDañado == true) {
             if (this.dead == false) {
                 this.marsh.anims.play('hit', true);
@@ -560,8 +756,14 @@ export class Game extends Scene
             this.efectoDisparoLaser.setPosition(this.marsh.x + offsetEfectoDisparoLaserX, this.marsh.y - 15);
 
             // Pulsar una de las teclas de "Disparar" para comenzar el proceso de "Disparo".
-            if ((Phaser.Input.Keyboard.JustDown(this.teclasTeclado.z) || (Phaser.Input.Keyboard.JustDown(this.teclasTeclado.enter)) && this.marshColision.body.blocked.down) && (time - this.ultimaBalaDisparada > 250)) {
-                if (!this.rolling == true) {
+            if ((Phaser.Input.Keyboard.JustDown(this.teclasTeclado.z) || (Phaser.Input.Keyboard.JustDown(this.teclasTeclado.enter))) && (time - this.ultimaBalaDisparada > 250)) {
+                if (!this.jugadorRodando == true) {
+
+                    this.cambioAleatorioPitchSonidos = Phaser.Math.Between(-100, 100); // Valor aleatorio de pitch.
+
+                    this.sound.play('sonidoProyectilDisparo', {
+                        detune: this.cambioAleatorioPitchSonidos
+                    }); // Efecto de sonido de disparo.
 
                     var tileX = this.floor.worldToTileX(creacionLaserX);
                     var tileY = this.floor.worldToTileY(creacionLaserY);
@@ -624,21 +826,41 @@ export class Game extends Scene
 
             // Pulsar una de las teclas de 'Roll' para comenzar el proceso de 'Roll'.
             if (Phaser.Input.Keyboard.JustDown(this.teclasTeclado.x) && this.marshColision.body.blocked.down) {
-                this.rolling = true;
+                this.cambioAleatorioPitchSonidos = Phaser.Math.Between(-100, 100); // Valor aleatorio de pitch.
+
+                this.sonidoRodandoRopa.setDetune(this.cambioAleatorioPitchSonidos);
+                this.sonidoRodandoRopa.setRate(1.25);
+                this.sonidoRodandoRopa.play();
+
+                this.sonidoRodandoWoosh.setDetune(this.cambioAleatorioPitchSonidos);
+                this.sonidoRodandoWoosh.setRate(1.25);
+                this.sonidoRodandoWoosh.play();
+
+                this.jugadorRodando = true;
                 this.rollCompletado = false;
             }
 
             // Si el jugador está rodando y se ha completado la animación de 'roll', el proceso de 'roll' se detiene, se desactiva el boolean para comprobar que la animación se ha completado y se mantiene la inercia!!]
-            if (this.rolling == true && this.rollCompletado) {
-                this.rolling = false;
+            if (this.jugadorRodando == true && this.rollCompletado) {
+                this.jugadorRodando = false;
                 this.rollCompletado = false;
                 this.mantVelocidadRoll = true;
+                if (this.marsh.flipX) {
+                    this.marshColision.setSize(11, 23); // AJUSTES DE COLISIONES.
+                    this.marshColision.setOffset(13, 0); // AJUSTES DE COLISIONES.
+                } else {
+                    this.marshColision.setSize(11, 23); // AJUSTES DE COLISIONES.
+                    this.marshColision.setOffset(8, 0); // AJUSTES DE COLISIONES.
+                }
             }
 
             // Movimiento.
             if (this.mantVelocidadRoll) { // Movimiento tras haber saltado en los frames correctos de la animación de 'roll' o haber caído al vacío mientras se rodaba.
                 if (this.teclasTeclado.left.isDown || this.teclasTeclado.a.isDown) { // Teclas izquierda.
                     this.marsh.flipX = true;
+
+                    this.marshColision.setSize(11, 23); // AJUSTES DE COLISIONES.
+                    this.marshColision.setOffset(13, 0); // AJUSTES DE COLISIONES.
                         
                     // Roll hecho a la DERECHA (true) + Pulsar teclas para ir a la izquierda = Frenar hacia la izquierda (-85).
                     // Roll hecho a la IZQUIERDA (false) + Pulsar teclas para ir a la izquierda = Sigue con la misma velocidad (-125) en la misma dirección.
@@ -655,6 +877,9 @@ export class Game extends Scene
                 } 
                 else if (this.teclasTeclado.right.isDown || this.teclasTeclado.d.isDown) { // Teclas derecha.
                     this.marsh.flipX = false;
+
+                    this.marshColision.setSize(11, 23); // AJUSTES DE COLISIONES.
+                    this.marshColision.setOffset(8, 0); // AJUSTES DE COLISIONES.
                         
                     // Roll hecho a la IZQUIERDA (false) + Pulsar teclas para ir a la derecha = Frenar hacia la derecha (85).
                     // Roll hecho a la DERECHA (true) + Pulsar teclas para ir a la derecha = Sigue con la misma velocidad (125) en la misma dirección.
@@ -672,74 +897,153 @@ export class Game extends Scene
 
                 if (this.marshColision.body.blocked.left || this.marshColision.body.blocked.right) { //El jugador choca con una pared, se detiene por completo.
                     this.marshColision.setVelocityX(0);
+                    if (this.marsh.flipX) {
+                        this.marshColision.setSize(11, 23); // AJUSTES DE COLISIONES.
+                        this.marshColision.setOffset(13, 0); // AJUSTES DE COLISIONES.
+                    } else {
+                        this.marshColision.setSize(11, 23); // AJUSTES DE COLISIONES.
+                        this.marshColision.setOffset(8, 0); // AJUSTES DE COLISIONES.
+                    }
                 }
 
                 if (this.marshColision.body.blocked.down) { // Si el jugador pisa el suelo, la inercia se pierde y vuelve a su movimiento normal.
                     this.mantVelocidadRoll = false;
                     this.permitirSaltoConInercia = false;
+                    if (this.marsh.flipX) {
+                        this.marshColision.setSize(11, 23); // AJUSTES DE COLISIONES.
+                        this.marshColision.setOffset(13, 0); // AJUSTES DE COLISIONES.
+                    } else {
+                        this.marshColision.setSize(11, 23); // AJUSTES DE COLISIONES.
+                        this.marshColision.setOffset(8, 0); // AJUSTES DE COLISIONES.
+                    }
                 }
             } else {
-                if (!this.rolling == true) { //Movimiento normal del jugador.
+                if (!this.jugadorRodando == true) { //Movimiento normal del jugador.
                     if (this.teclasTeclado.left.isDown || this.teclasTeclado.a.isDown) { // Teclas izquierda.
                         this.marsh.flipX = true;
 
                         if (!this.teclasTeclado.shift.isDown) { // Tecla para correr.
-                                this.marshColision.setVelocityX(-70);
+                            this.marshColision.setVelocityX(-70);
+                            this.marshColision.setSize(11, 23); // AJUSTES DE COLISIONES.
+                            this.marshColision.setOffset(13, 0); // AJUSTES DE COLISIONES.
                         } else {
-                                this.marshColision.setVelocityX(-115);
+                            this.marshColision.setVelocityX(-115);
+                            this.marshColision.setSize(16, 23); // AJUSTES DE COLISIONES.
+                            this.marshColision.setOffset(12, 0); // AJUSTES DE COLISIONES.
                         }
                     } else if (this.teclasTeclado.right.isDown || this.teclasTeclado.d.isDown) { // Teclas derecha.
                         this.marsh.flipX = false;
-                        this.derecha = true;
-                        this.izquierda = false;
+
                         if (!this.teclasTeclado.shift.isDown) { // Tecla para correr.
                             this.marshColision.setVelocityX(70);
+                            this.marshColision.setSize(11, 23); // AJUSTES DE COLISIONES.
+                            this.marshColision.setOffset(8, 0); // AJUSTES DE COLISIONES.
                         } else {
                             this.marshColision.setVelocityX(115);
+                            this.marshColision.setSize(16, 23); // AJUSTES DE COLISIONES.
+                            this.marshColision.setOffset(3, 0); // AJUSTES DE COLISIONES.
                         }
                     } else {
                         if (this.dead == false) { // Si no presiona ninguna tecla de movimiento y no está muerto.
                             this.marshColision.setVelocityX(0);
+                            if (this.marsh.flipX) {
+                                this.marshColision.setSize(11, 23); // AJUSTES DE COLISIONES.
+                                this.marshColision.setOffset(13, 0); // AJUSTES DE COLISIONES.
+                            } else {
+                                this.marshColision.setSize(11, 23); // AJUSTES DE COLISIONES.
+                                this.marshColision.setOffset(8, 0); // AJUSTES DE COLISIONES.
+                            }
                         }
                     }
-                } else if (this.rolling == true && this.marshColision.body.blocked.down) { //Movimiento horizontal del 'roll', dependiendo del valor de flipX del jugador.
+                } else if (this.jugadorRodando == true && this.marshColision.body.blocked.down) { //Movimiento horizontal del 'roll', dependiendo del valor de flipX del jugador.
                     if (this.marsh.flipX == true) {
+                        this.marshColision.setSize(19, 15); // AJUSTES DE COLISIONES.
+                        this.marshColision.setOffset(9, 8); // AJUSTES DE COLISIONES.
                         this.direccionRoll = false;
                         this.marshColision.setVelocityX(-135);
                     } else {
+                        this.marshColision.setSize(19, 15); // AJUSTES DE COLISIONES.
+                        this.marshColision.setOffset(3, 8); // AJUSTES DE COLISIONES.
                         this.direccionRoll = true;
                         this.marshColision.setVelocityX(135);
                     }
                 }
 
                 if ((Phaser.Input.Keyboard.JustDown(this.teclasTeclado.up) || Phaser.Input.Keyboard.JustDown(this.teclasTeclado.w)) && this.marshColision.body.blocked.down) { // Teclas para saltar. Si se pulsan en unos frames exactos de la animación 'roll', detienen el proceso de 'roll' pero se mantiene la inercia del movimiento.
-                    if (this.rolling == true && this.permitirSaltoConInercia == true) {
+                    this.cambioAleatorioPitchSonidos = Phaser.Math.Between(-100, 100); // Valor aleatorio de pitch.
+
+                    if (this.sonidoRodandoRopa) {
+                        this.sonidoRodandoRopa.stop();
+                    }
+                    if (this.sonidoRodandoWoosh) {
+                        this.sonidoRodandoWoosh.stop();
+                    }
+                    
+                    this.sound.play('sonidoJugadorSaltoRopa', {
+                        detune: this.cambioAleatorioPitchSonidos
+                    }); // Efecto de sonido de salto.
+                    
+                    if (this.jugadorRodando == true && this.permitirSaltoConInercia == true) {
                         this.mantVelocidadRoll = true;
                     }
-                    this.rolling = false;
+                    this.jugadorRodando = false;
+                    if (this.marsh.flipX) {
+                        this.marshColision.setSize(11, 23); // AJUSTES DE COLISIONES.
+                        this.marshColision.setOffset(13, 0); // AJUSTES DE COLISIONES.
+                    } else {
+                        this.marshColision.setSize(11, 23); // AJUSTES DE COLISIONES.
+                        this.marshColision.setOffset(8, 0); // AJUSTES DE COLISIONES.
+                    }
                     this.marshColision.setVelocityY(-160);
                 }
             }
             ////////////////////
 
             // Animaciones.
-            if (this.rolling == false) { // Si el jugador no está rodando.
+            if (this.jugadorRodando == false) { // Si el jugador no está rodando.
                 if (this.armado == true) {
                     if (!this.marshColision.body.blocked.down) {
                         if (this.marshColision.body.velocity.y < 0) {
                             this.marsh.anims.play('jumpArmado', true);
+
+                            this.jugadorCaminando = false;
+                            this.jugadorCorriendo = false;
                         } else {
                             this.marsh.anims.play('fallArmado', true);
+
+                            this.jugadorCayendo = true; // El jugador está cayendo.
                         }
                     } else {
                         if (this.marshColision.body.velocity.x > 0 || this.marshColision.body.velocity.x < 0) {
                             if (!this.teclasTeclado.shift.isDown) {
+
                                 this.marsh.anims.play('walkArmado', true);
+
+                                this.jugadorCayendo = false; // El jugador ha tocado el suelo.
+                                this.jugadorCaminando = true;
+                                this.jugadorCorriendo = false;
                             } else {
+
                                 this.marsh.anims.play('runArmado', true);
+
+                                this.jugadorCayendo = false; // El jugador ha tocado el suelo.
+                                this.jugadorCorriendo = true;
+                                this.jugadorCaminando = false;
                             } 
                         } else {
+                            if (this.jugadorCayendo == true) { // Comprobar que el jugador estaba cayendo justo en ese momento.
+                                this.sonidoAleatorioPisada = Phaser.Math.RND.pick(this.sonidosPisadas);
+
+                                this.sound.play(this.sonidoAleatorioPisada, {
+                                    detune: this.cambioAleatorioPitchSonidos
+                                }); // Efecto de sonido de pisar el suelo tras aterrizar.
+                            }
+
                             this.marsh.anims.play('idleArmado', true);
+
+                            this.jugadorCayendo = false; // El jugador ha tocado el suelo.
+                            this.jugadorCaminando = false;
+                            this.jugadorCorriendo = false;
                         }
                     }
                 } else {
@@ -748,22 +1052,54 @@ export class Game extends Scene
                             this.marsh.anims.play('jump', true);
                         } else {
                             this.marsh.anims.play('fall', true);
+
+                            this.jugadorCayendo = true; // El jugador está cayendo.
                         }
                     } else {
                         if (this.marshColision.body.velocity.x > 0 || this.marshColision.body.velocity.x < 0) {
+                            if (this.jugadorCayendo == true) { // Comprobar que el jugador estaba cayendo justo en ese momento.
+                                this.sonidoAleatorioPisada = Phaser.Math.RND.pick(this.sonidosPisadas);
+
+                                this.sound.play(this.sonidoAleatorioPisada, {
+                                    detune: this.cambioAleatorioPitchSonidos
+                                }); // Efecto de sonido de pisar el suelo tras aterrizar.
+                            }
+
                             this.marsh.anims.play('walk', true); 
+
+                            this.jugadorCayendo = false; // El jugador ha tocado el suelo.
                         } else {
+                            if (this.jugadorCayendo == true) { // Comprobar que el jugador estaba cayendo justo en ese momento.
+                                this.sonidoAleatorioPisada = Phaser.Math.RND.pick(this.sonidosPisadas);
+
+                                this.sound.play(this.sonidoAleatorioPisada, {
+                                    detune: this.cambioAleatorioPitchSonidos
+                                }); // Efecto de sonido de pisar el suelo tras aterrizar.
+                            }
+
                             this.marsh.anims.play('idle', true);
+
+                            this.jugadorCayendo = false; // El jugador ha tocado el suelo.
                         }
                     }
                 }
             } else { // Si el jugador está rodando, reproducir la animación correspondiente.
                 this.marsh.anims.play('roll', true);
+
+                this.jugadorCaminando = false;
+                this.jugadorCorriendo = false;
             }
 
-            if (this.rolling == true && this.marshColision.body.blocked.left || this.marshColision.body.blocked.right) { // Si el jugador está rodando y se choca contra los laterales de una plataforma, se detiene el movimiento del jugador y el proceso de 'roll'.
+            if (this.jugadorRodando == true && this.marshColision.body.blocked.left || this.marshColision.body.blocked.right) { // Si el jugador está rodando y se choca contra los laterales de una plataforma, se detiene el movimiento del jugador y el proceso de 'roll'.
+                if (this.sonidoRodandoRopa) {
+                    this.sonidoRodandoRopa.stop();
+                }
+                if (this.sonidoRodandoWoosh) {
+                    this.sonidoRodandoWoosh.stop();
+                }
+
                 this.marshColision.setVelocityX(0);
-                this.rolling = false;
+                this.jugadorRodando = false;
             }
         }
 

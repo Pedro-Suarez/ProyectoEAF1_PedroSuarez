@@ -22,7 +22,7 @@ const config = {
         default: 'arcade',
         arcade: {
             gravity: { y:280 },
-            debug: true,
+            debug: false,
         }
     },
     scene: [
