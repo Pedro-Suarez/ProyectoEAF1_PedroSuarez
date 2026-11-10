@@ -14,12 +14,28 @@ export class PantallaTitulo extends Scene
         this.load.setPath('assets');
 
         this.load.bitmapFont('kubasta', 'videojuego/fonts/Kubasta.png', 'videojuego/fonts/Kubasta.xml');
-
         this.load.image('icono', 'videojuego/sprites/IconoDefinitivoTransparente.png');
+
+        // Cargar música.
+        this.load.audio('musicaPantallaTitulo', 'videojuego/music/mus_pantallaTitulo.wav');
     }
 
     create ()
     {
+        // Música.
+        this.musicaPantallaTitulo = this.sound.add('musicaPantallaTitulo');
+
+        this.musicaPantallaTitulo.setVolume(0);
+        this.musicaPantallaTitulo.setLoop(true);
+        this.musicaPantallaTitulo.play(); // Reproducir música de la pantalla de título.
+
+        //Efecto Fade In de la música.
+        this.tweens.add({
+            targets: this.musicaPantallaTitulo,
+            volume: 0.9,
+            duration: 2000
+        });
+
         //Cambiar el color del fondo a #001512.
         this.cameras.main.setBackgroundColor('#001512');
         //Efecto Fade In.
@@ -98,6 +114,7 @@ export class PantallaTitulo extends Scene
         this.lineaHover.setVisible(true);
 
         cajaNuevaPartida.on('pointerdown', function(){
+            this.musicaPantallaTitulo.stop();
             this.scene.start('Game');
         }, this);
     }
@@ -140,7 +157,13 @@ export class PantallaTitulo extends Scene
         //El jugador presiona 'Z' o 'ENTER'. Dependiendo de la opción seleccionada, se cambia a una determinada escena.
         if (Phaser.Input.Keyboard.JustDown(this.teclasTeclado.enter) || Phaser.Input.Keyboard.JustDown(this.teclasTeclado.z)) {
             if (this.opcionSeleccionada == 0) {
-                //Efecto Fade Out.
+                //Efecto Fade Out de transición y música.
+                this.tweens.add({
+                    targets: this.musicaPantallaTitulo,
+                    volume: 0,
+                    duration: 1000
+                });
+
                 this.cameras.main.fadeOut(1000, 0, 0, 0);
                 this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, (cam, effect) => {
                     this.time.delayedCall(1000, () => {

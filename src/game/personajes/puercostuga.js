@@ -59,6 +59,7 @@ export class Puercostuga extends Sprite {
                 }
 
                 this.scene.sound.play('sonidoPuercostugaMorir', {
+                    volume: 0.6,
                     detune: this.cambioAleatorioPitchSonidos
                 }); // Efecto de sonido de muerte.
 
@@ -72,6 +73,7 @@ export class Puercostuga extends Sprite {
                 this.sonidoAleatorioPuercostugaDañada = Phaser.Math.RND.pick(this.sonidosPuercostugaDañada); // Se escoge un valor aleatorio del array.
                                 
                 this.scene.sound.play(this.sonidoAleatorioPuercostugaDañada, {
+                    volume: 0.6,
                     detune: this.cambioAleatorioPitchSonidos
                 }); // Efecto de sonido de daño.
 

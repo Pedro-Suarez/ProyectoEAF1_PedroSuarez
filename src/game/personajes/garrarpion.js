@@ -63,6 +63,7 @@ export class Garrarpion extends Sprite {
                 }
 
                 this.scene.sound.play('sonidoGarrarpionMorir', {
+                    volume: 0.8,
                     detune: this.cambioAleatorioPitchSonidos
                 }); // Efecto de sonido de muerte.
 

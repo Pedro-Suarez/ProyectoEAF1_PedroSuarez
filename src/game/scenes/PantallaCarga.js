@@ -11,6 +11,8 @@ export class PantallaCarga extends Scene
 
     preload ()
     {
+        this.load.setPath('assets');
+
         //Cambiar el color del fondo a #001512.
         this.cameras.main.setBackgroundColor('#001512');
 

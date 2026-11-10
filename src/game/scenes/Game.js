@@ -9,6 +9,8 @@ export class Game extends Scene
     constructor ()
     {
         super('Game');
+
+        this.puntajeMonedas = 0;
     }
 
     preload ()
@@ -27,6 +29,9 @@ export class Game extends Scene
         this.load.atlas('marshArmado', 'videojuego/sprites/personajes/protagonista/ProtagonistaArmado.png', 'videojuego/sprites/personajes/protagonista/ProtagonistaArmado.json');
         this.load.image('marshColision', 'videojuego/sprites/personajes/protagonista/protaColision.png');
 
+        // Cargar sprite de las monedas.
+        this.load.image('moneda', 'videojuego/sprites/moneda.png');
+
         // Cargar sprites y spritesheets de efectos especiales.
         this.load.image('laser', 'videojuego/vfx/laser.png');
         this.load.atlas('efectoDisparoLaser', 'videojuego/vfx/efectoDisparoLaser.png', 'videojuego/vfx/efectoDisparoLaser.json');
@@ -35,6 +40,11 @@ export class Game extends Scene
         // Cargar spritesheets de los enemigos.
         this.load.atlas('puercostuga', 'videojuego/sprites/personajes/puercostuga/Puercostuga.png', 'videojuego/sprites/personajes/puercostuga/Puercostuga.json');
         this.load.atlas('garrarpion', 'videojuego/sprites/personajes/garrarpion/Garrarpion.png', 'videojuego/sprites/personajes/garrarpion/Garrarpion.json');
+
+        // Cargar música.
+        this.load.audio('musicaAmbiente01', 'videojuego/music/mus_aleatorio01.wav');
+        this.load.audio('musicaAmbiente02', 'videojuego/music/mus_aleatorio02.wav');
+        this.load.audio('musicaGameOver', 'videojuego/music/mus_pantallaGameOver.wav');
 
         // Cargar efectos de sonido.
         //// JUGADOR
@@ -50,6 +60,9 @@ export class Game extends Scene
 
         this.load.audio('sonidoProyectilDisparo', 'videojuego/sounds/protagonista/sfx_proyectilDisparo.wav');
         this.load.audio('sonidoProyectilContacto', 'videojuego/sounds/protagonista/sfx_proyectilContacto.wav');
+
+        //// MONEDA
+        this.load.audio('sonidoRecogerMoneda', 'videojuego/sounds/sfx_recogerMoneda.wav');
 
         //// GARRARPIÓN
         this.load.audio('sonidoGarrarpionMorir', 'videojuego/sounds/garrarpion/sfx_garrarpionMorir.mp3');
@@ -393,15 +406,16 @@ export class Game extends Scene
         this.physics.world.setBounds(0, 0, 1280, 720);
         this.cameras.main.setZoom(4);
 
-        // Variables para cargar el mapa de prueba.
+        //// Variables para cargar el mapa de prueba.
         var map = this.make.tilemap({key: 'tilemap'});
         var tileset = map.addTilesetImage('tilesetPrueba', 'tilesetTest');
         this.floor = map.createLayer('floor', tileset);
+        this.capaMonedas = map.getObjectLayer('coins');
 
-        // Las tilas que tengan la propiedad personalizada "collision:true" tendrán colisiones.
+        //// Las tilas que tengan la propiedad personalizada "collision:true" tendrán colisiones.
         this.floor.setCollisionByProperty({ collision:true });
         this.floor.setPosition(0, 0);
-        //////
+        //
 
         // Variables.
         this.pausado = false;
@@ -421,42 +435,24 @@ export class Game extends Scene
         this.offsetSpriteMarsh = 0;
         this.dead = false;
 
-        // Sprite animado.
-        this.marsh = this.add.sprite(160, 90, 'marsh');
-        this.marsh.setOrigin(0.5, 1);
+        this.registry.set('puntaje', this.puntajeMonedas); // Guardar el puntaje de las monedas en el Game Registry.
+        this.scene.launch('InterfazDeUsuario'); // Lanzar la escena de la interfaz de usuario de forma paralela con la escena del juego.
 
-        // Señuelo que sirve de colisión.
-        this.marshColision = this.physics.add.sprite(160, 90, null);
-        //setSize y setOffset de aparición.
-        this.marshColision.setSize(9, 23);
-        this.marshColision.setOffset(9, 0);
-        /////
-        this.marshColision.setCollideWorldBounds(true);
-        this.marshColision.setVisible(false);
-        // Colisión del jugador con la capa del suelo.
-        this.physics.add.collider(this.marshColision, this.floor);
+        // Música.
+        this.musicaAmbiente = ['musicaAmbiente01', 'musicaAmbiente02'];
+        this.musicaGameOver = this.sound.add('musicaGameOver');
 
-        this.lasers = this.physics.add.group();
+        this.musicaAmbienteAleatoria = Phaser.Math.RND.pick(this.musicaAmbiente); // Se escoge un valor aleatorio del array.
 
-        // Gráfico del efecto de disparo.
-        this.efectoDisparoLaser = this.add.sprite(0, 0, 'efectoDisparoLaser');
-        this.efectoDisparoLaser.setVisible(false);
+        this.sound.play(this.musicaAmbienteAleatoria, {
+            volume: 0.9,
+            loop: true
+        }); // Reproducir música de ambiente, elegida de forma aleatoria.
+        //
 
-        this.ultimaBalaDisparada = 0;
-
-        // Hacer que la cámara siga al jugador.
-        this.cameras.main.startFollow(this.marshColision, true, 1, 1);
-
-        // Lista de enemigos.
-        this.grupoEnemigos = this.physics.add.group(); // **
-        this.enemigos = [];
-
-        // Gráfico del efecto de disparo.
-        this.impactoLaser = this.physics.add.group();
-
-        // Efectos de sonido.
+        //// Efectos de sonido.
         this.tiempoUltimoPaso = 0;
-        //// JUGADOR
+        // JUGADOR
         this.sonidosPisadas = ['sonidoJugadorPisadaMetal01', 'sonidoJugadorPisadaMetal02', 'sonidoJugadorPisadaMetal03'];
 
         this.sonidoJugadorSaltoRopa = this.sound.add('sonidoJugadorSaltoRopa');
@@ -466,7 +462,70 @@ export class Game extends Scene
 
         this.sonidoProyectilDisparo = this.sound.add('sonidoProyectilDisparo');
         this.sonidoProyectilContacto = this.sound.add('sonidoProyectilContacto');
-        //
+
+        // MONEDA
+        this.sonidoRecogerMoneda = this.sound.add('sonidoRecogerMoneda');
+        ////
+
+        //// PROTAGONISTA.
+        // Sprite animado.
+        this.marsh = this.add.sprite(160, 90, 'marsh');
+        this.marsh.setOrigin(0.5, 1);
+
+        // Señuelo que sirve de colisión.
+        this.marshColision = this.physics.add.sprite(160, 90, null);
+        //setSize y setOffset de aparición.
+        this.marshColision.setSize(9, 23);
+        this.marshColision.setOffset(9, 0);
+
+        this.marshColision.setCollideWorldBounds(true);
+        this.marshColision.setVisible(false);
+        // Colisión del jugador con la capa del suelo.
+        this.physics.add.collider(this.marshColision, this.floor);
+        // Hacer que la cámara siga al jugador.
+        this.cameras.main.startFollow(this.marshColision, true, 1, 1);
+
+        //// MONEDAS.
+        this.grupoMonedas = this.physics.add.staticGroup(); // Grupo donde se añadirán las monedas.
+
+        this.capaMonedas.objects.forEach(object => { // Acceder y recorrer la lista de objetos dentro de la capa de objetos.
+            let obj = this.grupoMonedas.create(object.x + 4, object.y + 4, "moneda");
+
+            obj.setOrigin(0.5); // Poner su origen en el centro.
+            obj.setSize(10, 10); // Cambiar el tamaño de la colisión de las monedas.
+        })
+
+        this.physics.add.overlap(this.marshColision, this.grupoMonedas, (colisionJugador, moneda) => { // Detección de sobreposición entre Jugador y Moneda.
+            this.cambioAleatorioPitchSonidos = Phaser.Math.Between(-100, 100); // Valor aleatorio de pitch.
+
+            this.sound.play('sonidoRecogerMoneda', {
+                volume: 0.3,
+                detune: this.cambioAleatorioPitchSonidos
+            }); // Efecto de sonido de recolección de monedas.
+
+            this.puntajeMonedas++; // Incrementar por 1 el valor actual del puntaje de las monedas.
+            this.registry.set('puntaje', this.puntajeMonedas); // Guardar el puntaje actual de las monedas en el Game Registry.
+
+            moneda.destroy();
+        }, null, this);
+
+        //// LÁSERS Y EFECTO DE DISPARO.
+        this.lasers = this.physics.add.group();
+
+        // Gráfico del efecto de disparo.
+        this.efectoDisparoLaser = this.add.sprite(0, 0, 'efectoDisparoLaser');
+        this.efectoDisparoLaser.setVisible(false);
+
+        this.ultimaBalaDisparada = 0;
+
+        //// ENEMIGOS.
+        // Lista de enemigos.
+        this.grupoEnemigos = this.physics.add.group(); // **
+        this.enemigos = [];
+
+        //// IMPACTO DEL LÁSER AQUÍ PARA QUE CUBRA LOS ENEMIGOS.
+        // Gráfico del efecto de disparo.
+        this.impactoLaser = this.physics.add.group();
 
         // Creación y posición de los enemigos utilizando la capa de objetos 'spawn' del mapa.
         // PUERCOSTUGA
@@ -520,6 +579,7 @@ export class Game extends Scene
             this.cambioAleatorioPitchSonidos = Phaser.Math.Between(-100, 100); // Valor aleatorio de pitch.
 
             this.sound.play('sonidoProyectilContacto', {
+                volume: 0.6,
                 detune: this.cambioAleatorioPitchSonidos
             }); // Efecto de sonido de la colisión del proyectil.
 
@@ -557,6 +617,7 @@ export class Game extends Scene
             this.cambioAleatorioPitchSonidos = Phaser.Math.Between(-100, 100); // Valor aleatorio de pitch.
 
             this.sound.play('sonidoProyectilContacto', {
+                volume: 0.6,
                 detune: this.cambioAleatorioPitchSonidos
             }); // Efecto de sonido de la colisión del proyectil.
 
@@ -617,13 +678,20 @@ export class Game extends Scene
             if (this.jugadorHp <= 0) {
                 this.dead = true; // Se declara muerto al jugador.
                 this.marshColision.body.setVelocityX(0); // Se detiene por completo en la coordenada X.
+
+                this.musicaAmbiente.stop(); // Se detiene en seco la música de ambiente.
+
                 this.sound.play('sonidoJugadorMorir', {
+                    volume: 0.4,
                     detune: this.cambioAleatorioPitchSonidos
                 }); // Efecto de sonido de muerte.
 
                 this.marsh.anims.play('death', false); // Se reproduce la animación de muerte.
 
                 this.marsh.once('animationcomplete-death', () => { // ** Comprueba si la animación de 'death' se ha reproducido una vez.
+                    this.musicaGameOver.setVolume(0.9);
+                    this.musicaGameOver.setLoop(true);
+                    this.musicaGameOver.play(); // Reproducir música de game over.
                     this.time.delayedCall(500, () => {
                         this.cameras.main.fadeOut(1500, 0, 21, 18);
                         this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, (cam, effect) => {
@@ -635,6 +703,7 @@ export class Game extends Scene
                 });
             } else {
                 this.sound.play('sonidoJugadorDañado', {
+                    volume: 0.5,
                     detune: this.cambioAleatorioPitchSonidos
                 }); // Efecto de sonido de daño.
 
@@ -762,6 +831,7 @@ export class Game extends Scene
                     this.cambioAleatorioPitchSonidos = Phaser.Math.Between(-100, 100); // Valor aleatorio de pitch.
 
                     this.sound.play('sonidoProyectilDisparo', {
+                        volume: 0.6,
                         detune: this.cambioAleatorioPitchSonidos
                     }); // Efecto de sonido de disparo.
 
@@ -829,10 +899,12 @@ export class Game extends Scene
                 this.cambioAleatorioPitchSonidos = Phaser.Math.Between(-100, 100); // Valor aleatorio de pitch.
 
                 this.sonidoRodandoRopa.setDetune(this.cambioAleatorioPitchSonidos);
+                this.sonidoRodandoRopa.setVolume(0.7);
                 this.sonidoRodandoRopa.setRate(1.25);
                 this.sonidoRodandoRopa.play();
 
                 this.sonidoRodandoWoosh.setDetune(this.cambioAleatorioPitchSonidos);
+                this.sonidoRodandoWoosh.setVolume(0.7);
                 this.sonidoRodandoWoosh.setRate(1.25);
                 this.sonidoRodandoWoosh.play();
 
