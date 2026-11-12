@@ -2,6 +2,7 @@ import { PantallaCarga } from './scenes/PantallaCarga';
 import { PantallaTitulo } from './scenes/PantallaTitulo';
 import { Game as MainGame } from './scenes/Game';
 import { InterfazDeUsuario } from './scenes/InterfazDeUsuario';
+import { PantallaPausa } from './scenes/PantallaPausa';
 import { AUTO, Scale,Game } from 'phaser';
 
 // Find out more information about the Game Config at:
@@ -23,14 +24,15 @@ const config = {
         default: 'arcade',
         arcade: {
             gravity: { y:280 },
-            debug: true,
+            debug: false,
         }
     },
     scene: [
         PantallaCarga,
         PantallaTitulo,
         MainGame,
-        InterfazDeUsuario
+        InterfazDeUsuario,
+        PantallaPausa
     ]
 };
 

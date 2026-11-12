@@ -59,7 +59,7 @@ export class Puercostuga extends Sprite {
                 }
 
                 this.scene.sound.play('sonidoPuercostugaMorir', {
-                    volume: 0.6,
+                    volume: 0.5,
                     detune: this.cambioAleatorioPitchSonidos
                 }); // Efecto de sonido de muerte.
 

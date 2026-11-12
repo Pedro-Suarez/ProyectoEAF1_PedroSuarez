@@ -18,6 +18,11 @@ export class PantallaTitulo extends Scene
 
         // Cargar música.
         this.load.audio('musicaPantallaTitulo', 'videojuego/music/mus_pantallaTitulo.wav');
+
+        // Cargar efectos de sonido.
+        this.load.audio('sonidoOpcionHover', 'videojuego/sounds/ui/ui_opcionHover.mp3');
+        this.load.audio('sonidoOpcionSeleccionar', 'videojuego/sounds/ui/ui_opcionSeleccionar.mp3');
+        this.load.audio('sonidoOpcionCancelar', 'videojuego/sounds/ui/ui_opcionCancelar.mp3');
     }
 
     create ()
@@ -28,6 +33,11 @@ export class PantallaTitulo extends Scene
         this.musicaPantallaTitulo.setVolume(0);
         this.musicaPantallaTitulo.setLoop(true);
         this.musicaPantallaTitulo.play(); // Reproducir música de la pantalla de título.
+
+        // Efectos de sonido.
+        this.sonidoOpcionHover = this.sound.add('sonidoOpcionHover');
+        this.sonidoOpcionSeleccionar = this.sound.add('sonidoOpcionSeleccionar');
+        this.sonidoOpcionCancelar = this.sound.add('sonidoOpcionCancelar');
 
         //Efecto Fade In de la música.
         this.tweens.add({
@@ -112,11 +122,6 @@ export class PantallaTitulo extends Scene
         this.lineaHover = this.add.line(158, -14, 480, 336, 795, 336, 0xDFE5E1);
         this.lineaHover.setLineWidth(2);
         this.lineaHover.setVisible(true);
-
-        cajaNuevaPartida.on('pointerdown', function(){
-            this.musicaPantallaTitulo.stop();
-            this.scene.start('Game');
-        }, this);
     }
 
     update (time, delta)
@@ -124,11 +129,17 @@ export class PantallaTitulo extends Scene
         //Subir.
         if (Phaser.Input.Keyboard.JustDown(this.teclasTeclado.up) || Phaser.Input.Keyboard.JustDown(this.teclasTeclado.w)) {
             this.opcionSeleccionada -= 1;
+            this.sound.play('sonidoOpcionHover', {
+                volume: 0.8,
+            });
         }
 
         //Bajar.
         if (Phaser.Input.Keyboard.JustDown(this.teclasTeclado.down) || Phaser.Input.Keyboard.JustDown(this.teclasTeclado.s)) {
             this.opcionSeleccionada += 1;
+            this.sound.play('sonidoOpcionHover', {
+                volume: 0.8,
+            });
         }
 
         //Saltar a la última opción.
@@ -156,6 +167,10 @@ export class PantallaTitulo extends Scene
 
         //El jugador presiona 'Z' o 'ENTER'. Dependiendo de la opción seleccionada, se cambia a una determinada escena.
         if (Phaser.Input.Keyboard.JustDown(this.teclasTeclado.enter) || Phaser.Input.Keyboard.JustDown(this.teclasTeclado.z)) {
+            this.sound.play('sonidoOpcionSeleccionar', {
+                volume: 0.8,
+            });
+            
             if (this.opcionSeleccionada == 0) {
                 //Efecto Fade Out de transición y música.
                 this.tweens.add({
@@ -166,7 +181,9 @@ export class PantallaTitulo extends Scene
 
                 this.cameras.main.fadeOut(1000, 0, 0, 0);
                 this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, (cam, effect) => {
+                    this.musicaPantallaTitulo.stop();
                     this.time.delayedCall(1000, () => {
+                        this.scene.stop();
                         this.scene.start('Game');
                     });
                 });
