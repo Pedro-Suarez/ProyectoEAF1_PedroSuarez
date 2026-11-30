@@ -1,3 +1,70 @@
+----------------------------------------------------------------------------------
+# Créditos de los recursos utilizados:
+
+## -SPRITES-
+
+Abandoned Outpost - 16x16 Sci-Fi Platformer Asset Pack [FREE] - Creado por schwarnhild:
+https://schwarnhild.itch.io/abandoned-outpost-16x16-sci-fi-platformer-asset-pack
+
+Simplekeys - Animated Pixel Keyboard Keys - Creado por beamedeighth:
+https://beamedeighth.itch.io/simplekeys-animated-pixel-keyboard-keys
+
+Health & Stamina Bar Pixel Art - Creado por Gowl:
+https://gowldev.itch.io/health-stamina-bar-pixel-art
+
+## -EFECTOS DE SONIDO-
+
+Footsteps Mini Sound Pack - Creado por MGW Sound Design:
+https://mgw-sound-design.itch.io/footsteps-mini-sound-pack
+
+Sound Effects - Survival I - Creado por Darkworld Audio:
+https://darkworldaudio.itch.io/sound-effects-survival-i
+
+[VOX] Male Character Vocal Pack - Creado por JDSherbert y AnthonyTTurtlez:
+https://jdsherbert.itch.io/male-character-vox-pack
+
+400 sounds pack - Creado por Chequered Ink:
+https://ci.itch.io/400-sounds-pack
+
+Monster Sound Effects Vol.1 - Creado por Atelier Magicae/Ririsaurus:
+https://ateliermagicae.itch.io/monster-sound-effects-vol1
+
+50 Free Game Sounds Pack (Not A PlaceHolder) - Creado por Place Holder Assets:
+https://placeholder-assets.itch.io/50-free-sounds-pack
+
+FilmCow Royalty Free Sound Effects Library - Creado por FilmCow:
+https://filmcow.itch.io/filmcow-sfx
+
+Free Deadly Kombat Sound Effects - Creado por @danielsoundsgood:
+https://danielsoundsgood.itch.io/free-deadly-kombat-sound-effects
+
+800 Free Game Sound Effects - Creado por untamedpixels:
+'https://untamedpixels.itch.io/gamesoundeffects
+
+Menu Sound FX Pack + More! - Creado por Hitrison (Kevin Fowler):
+https://hitrison.itch.io/menu-sfx-pack
+
+Free Fantasy SFX and Music Bundle - Creado por TomMusic:
+https://tommusic.itch.io/free-fantasy-sfx-and-music-bundle
+
+[Music Assets] FREE Music Loop Bundle - Creado por Tallbeard Studios:
+https://tallbeard.itch.io/music-loop-bundle
+
+## -MÚSICA-
+
+Soundscape and Ambient Music Pack: LOST - Creado por MakotoHiramatsu (CC BY 4.0):
+https://makotohiramatsu.itch.io/lost
+
+Essentials Series - Free Sound Effect - Creado por Nox_Sound_Design:
+https://nox-sound-design.itch.io/essentials-series-sfx-nox-sound
+
+## -TIPOGRAFÍA-
+
+Kubasta - Creado por studio zichy:
+https://zichy.itch.io/kubasta
+
+----------------------------------------------------------------------------------
+
 # Phaser Vite Template
 
 This is a Phaser 4 project template that uses Vite for bundling. It supports hot-reloading for quick development workflow and includes scripts to generate production-ready builds.
