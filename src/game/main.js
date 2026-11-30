@@ -1,9 +1,16 @@
 import { PantallaCarga } from './scenes/PantallaCarga';
 import { PantallaTitulo } from './scenes/PantallaTitulo';
-import { Game as MainGame } from './scenes/Game';
+import { PantallaComoJugar } from './scenes/PantallaComoJugar';
+import { PantallaCreditos } from './scenes/PantallaCreditos';
+import { PantallaIntroduccion } from './scenes/PantallaIntroduccion';
+import { Nivel1 } from './scenes/nivel1';
+import { Nivel2 } from './scenes/nivel2';
 import { InterfazDeUsuario } from './scenes/InterfazDeUsuario';
+import { PantallaOpciones } from './scenes/PantallaOpciones';
+import { PantallaGameOver } from './scenes/PantallaGameOver';
+import { PantallaNivelCompletado } from './scenes/PantallaNivelCompletado';
 import { PantallaPausa } from './scenes/PantallaPausa';
-import { AUTO, Scale,Game } from 'phaser';
+import { AUTO, Scale, Game } from 'phaser';
 
 // Find out more information about the Game Config at:
 // https://docs.phaser.io/api-documentation/typedef/types-core#gameconfig
@@ -23,15 +30,22 @@ const config = {
     physics: {
         default: 'arcade',
         arcade: {
-            gravity: { y:280 },
+            gravity: { y:250 },
             debug: false,
         }
     },
     scene: [
         PantallaCarga,
         PantallaTitulo,
-        MainGame,
+        PantallaComoJugar,
+        PantallaCreditos,
+        PantallaIntroduccion,
+        Nivel1,
+        Nivel2,
         InterfazDeUsuario,
+        PantallaOpciones,
+        PantallaNivelCompletado,
+        PantallaGameOver,
         PantallaPausa
     ]
 };
